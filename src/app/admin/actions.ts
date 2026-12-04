@@ -740,33 +740,37 @@ export async function deleteCategory(id: string) {
   revalidatePath("/admin/categories");
 }
 
+const HOMEPAGE_TEXT_KEYS = [
+  "hero_eyebrow",
+  "hero_heading",
+  "hero_subtext",
+  "service_1_title",
+  "service_1_body",
+  "service_2_title",
+  "service_2_body",
+  "service_3_title",
+  "service_3_body",
+] as const;
+
 export async function updateSettings(formData: FormData) {
   const supabase = await createClient();
   await requireUser(supabase);
 
+  // Homepage text fields are only updated when the form sends them, so
+  // saving settings never wipes text stored earlier.
+  const homepage: Record<string, string> = {};
+  for (const key of HOMEPAGE_TEXT_KEYS) {
+    const v = formData.get(key);
+    if (typeof v === "string" && v.trim()) homepage[key] = v.trim();
+  }
+
   const { error } = await supabase
     .from("settings")
     .update({
+      ...homepage,
       business_name: String(formData.get("business_name") ?? "").trim() || "E Tronic",
       registration_number: String(formData.get("registration_number") ?? "").trim() || null,
       invoice_prepared_by: String(formData.get("invoice_prepared_by") ?? "").trim() || "E Tronic Sales Team",
-      hero_eyebrow: String(formData.get("hero_eyebrow") ?? "").trim() || "Male', Maldives",
-      hero_heading: String(formData.get("hero_heading") ?? "").trim() || "Electronics, sold and serviced right.",
-      hero_subtext:
-        String(formData.get("hero_subtext") ?? "").trim() ||
-        "Devices, parts, and repairs from E Tronic. Reach out below for stock, pricing, or a service booking.",
-      service_1_title: String(formData.get("service_1_title") ?? "").trim() || "Sales",
-      service_1_body:
-        String(formData.get("service_1_body") ?? "").trim() ||
-        "New and quality electronics, priced fairly, with stock updated here as it comes in.",
-      service_2_title: String(formData.get("service_2_title") ?? "").trim() || "Repair & service",
-      service_2_body:
-        String(formData.get("service_2_body") ?? "").trim() ||
-        "Diagnostics and repairs on the devices we sell and beyond — bring it in or message us the issue.",
-      service_3_title: String(formData.get("service_3_title") ?? "").trim() || "Support",
-      service_3_body:
-        String(formData.get("service_3_body") ?? "").trim() ||
-        "Questions about a part, a price, or what fits your setup — reach out on WhatsApp any time.",
       phone: String(formData.get("phone") ?? "").trim() || null,
       whatsapp: String(formData.get("whatsapp") ?? "").trim() || null,
       address: String(formData.get("address") ?? "").trim() || null,

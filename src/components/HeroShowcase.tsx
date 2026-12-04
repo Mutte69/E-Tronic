@@ -32,7 +32,7 @@ export default function HeroShowcase({
 
   return (
     <div
-      className="relative w-full h-full min-h-[300px] md:min-h-0 bg-ink"
+      className="relative w-full h-full bg-ink"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
