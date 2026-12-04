@@ -20,7 +20,7 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/95 backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         <Link href="/" className="relative w-28 sm:w-32 h-8 shrink-0" aria-label="E Tronic home">
-          <Image src="/etronic-logo.png" alt="E Tronic" fill sizes="128px" className="object-contain object-left" priority />
+          <Image src="/etronic-logo-black.png" alt="E Tronic" fill sizes="128px" className="object-contain object-left" priority />
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2 font-body text-sm">
           <Link href="/#products" className="hidden sm:block px-3 py-2 rounded-lg text-muted hover:text-paper transition-colors">
@@ -41,7 +41,7 @@ export default function Header() {
             </svg>
             <span className="hidden sm:inline">Cart</span>
             {count > 0 && (
-              <span className="min-w-[20px] h-5 px-1 rounded-full bg-copper text-ink font-mono text-[11px] font-semibold flex items-center justify-center">
+              <span className="min-w-[20px] h-5 px-1 rounded-full bg-copper text-ink font-body text-[11px] font-semibold flex items-center justify-center">
                 {count}
               </span>
             )}

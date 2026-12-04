@@ -47,7 +47,7 @@ export default function AddToCartButton({
         type="button"
         onClick={add}
         className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-90 ${
-          added ? "bg-paper text-ink" : "bg-copper text-ink hover:bg-copper-bright"
+          added ? "bg-copper text-ink" : "bg-paper text-ink hover:bg-copper"
         }`}
         aria-label={`Add ${product.name} to cart`}
       >

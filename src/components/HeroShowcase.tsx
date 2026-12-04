@@ -32,7 +32,7 @@ export default function HeroShowcase({
 
   return (
     <div
-      className="relative w-full h-full bg-ink"
+      className="relative w-full h-full bg-surface"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -49,7 +49,7 @@ export default function HeroShowcase({
     >
       <button
         onClick={() => setDetailOpen(true)}
-        className="absolute inset-0 block w-full h-full text-left cursor-pointer"
+        className="absolute inset-x-0 top-0 bottom-16 block w-full text-left cursor-pointer"
         aria-label={`View ${current.name}`}
       >
         {products.map((p, i) => (
@@ -66,26 +66,26 @@ export default function HeroShowcase({
         ))}
       </button>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ink via-ink/70 to-transparent" />
       <div className="pointer-events-none absolute top-4 left-4 flex gap-2">
-        <span className="font-mono text-[10px] tracking-[0.25em] uppercase bg-ink/70 backdrop-blur text-copper-bright px-2.5 py-1 rounded-full border border-copper/30">
+        <span className="font-body text-[11px] font-semibold bg-ink/90 backdrop-blur text-paper px-2.5 py-1 rounded-md shadow-sm">
           Featured
         </span>
         <DiscountBadge pricing={current.pricing} />
       </div>
-      <div className="pointer-events-none absolute bottom-4 left-4 right-24">
-        <p className="font-body text-sm text-paper font-medium truncate mb-0.5">{current.name}</p>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-ink border-t border-line" />
+      <div className="pointer-events-none absolute bottom-0 left-4 right-24 h-16 flex flex-col justify-center">
+        <p className="font-body text-sm text-paper font-semibold truncate">{current.name}</p>
         <Price pricing={current.pricing} />
       </div>
 
       {products.length > 1 && (
-        <div className="absolute bottom-5 right-4 flex items-center gap-1.5">
+        <div className="absolute bottom-0 h-16 right-4 flex items-center gap-1.5">
           {products.map((p, i) => (
             <button
               key={p.id}
               onClick={() => setIndex(i)}
               aria-label={`Show ${p.name}`}
-              className={`h-1.5 rounded-full transition-all ${i === index ? "w-5 bg-copper-bright" : "w-1.5 bg-paper/40"}`}
+              className={`h-1.5 rounded-full transition-all ${i === index ? "w-5 bg-paper" : "w-1.5 bg-paper/25"}`}
             />
           ))}
         </div>

@@ -51,7 +51,7 @@ export default async function HomePage({
   };
 
   return (
-    <>
+    <div className="theme-light min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <PromoBanner promotions={promotions} categoryNames={categoryNames} />
       <Header />
@@ -65,7 +65,7 @@ export default async function HomePage({
 
       {featured.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 sm:px-8 pt-4 sm:pt-6">
-          <div className="relative h-[240px] sm:h-[340px] border border-line rounded-2xl overflow-hidden animate-fade-in-up">
+          <div className="relative h-[300px] sm:h-[380px] border border-line rounded-2xl overflow-hidden animate-fade-in-up">
             <HeroShowcase products={featured} whatsapp={s?.whatsapp} />
           </div>
         </section>
@@ -83,7 +83,7 @@ export default async function HomePage({
 
       <Footer settings={s} />
       <CartDrawer settings={s} />
-    </>
+    </div>
   );
 }
 

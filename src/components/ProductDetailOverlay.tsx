@@ -51,16 +51,16 @@ export default function ProductDetailOverlay({
   const endsAt = product.pricing.endsAt ? new Date(product.pricing.endsAt) : null;
 
   const view = (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={product.name}>
-      <button className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} aria-label="Close" />
+    <div className="theme-light !bg-transparent fixed inset-0 z-[100] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={product.name}>
+      <button className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} aria-label="Close" />
 
-      <div className="relative w-full sm:max-w-4xl max-h-[94vh] overflow-y-auto bg-surface border border-line rounded-t-3xl sm:rounded-3xl animate-sheet-up">
-        <div className="sm:hidden sticky top-0 z-20 flex justify-center pt-2 pb-1 bg-surface/90 backdrop-blur">
+      <div className="relative w-full sm:max-w-4xl max-h-[94vh] overflow-y-auto bg-ink rounded-t-3xl sm:rounded-3xl animate-sheet-up">
+        <div className="sm:hidden sticky top-0 z-20 flex justify-center pt-2 pb-1 bg-ink/90 backdrop-blur">
           <span className="w-10 h-1 rounded-full bg-line" />
         </div>
         <button
           onClick={onClose}
-          className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-ink/80 backdrop-blur text-paper flex items-center justify-center hover:bg-ink transition-colors"
+          className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-ink/90 shadow backdrop-blur text-paper flex items-center justify-center hover:bg-surface transition-colors"
           aria-label="Close"
         >
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.4">
@@ -70,7 +70,7 @@ export default function ProductDetailOverlay({
 
         <div className="grid sm:grid-cols-2">
           <div className="sm:p-5">
-            <div className="sm:rounded-2xl overflow-hidden relative">
+            <div className="bg-surface sm:rounded-2xl overflow-hidden relative">
               <PhotoCarousel
                 urls={product.gallery}
                 alt={product.name}
@@ -89,7 +89,7 @@ export default function ProductDetailOverlay({
 
           <div className="p-5 sm:p-8 sm:pl-3 flex flex-col">
             {product.category_name && (
-              <p className="font-mono text-[11px] uppercase tracking-widest text-copper-bright mb-2">
+              <p className="font-body text-xs font-medium text-muted mb-1.5">
                 {product.category_name}
               </p>
             )}
@@ -112,11 +112,11 @@ export default function ProductDetailOverlay({
 
             <div className="mt-auto space-y-3">
               {!inStock ? (
-                <p className="font-mono text-xs uppercase tracking-wide text-muted">Currently out of stock</p>
+                <p className="font-body text-sm font-medium text-muted">Currently out of stock</p>
               ) : (
                 <>
                   {lowStock && (
-                    <p className="font-mono text-xs uppercase tracking-wide text-copper-bright">{lowStock}</p>
+                    <p className="font-body text-sm font-medium text-copper-bright">{lowStock}</p>
                   )}
                   <div className="flex items-center gap-3">
                     <div className="flex items-center rounded-xl border border-line">
@@ -149,7 +149,7 @@ export default function ProductDetailOverlay({
                   href={waLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full rounded-xl border border-line text-paper hover:border-copper/50 transition-colors font-body text-sm py-3"
+                  className="flex items-center justify-center gap-2 w-full rounded-xl border border-line text-paper hover:border-paper/40 transition-colors font-body text-sm py-3"
                 >
                   <WhatsAppIcon /> Ask about this item
                 </a>
