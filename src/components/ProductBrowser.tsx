@@ -124,7 +124,7 @@ export default function ProductBrowser({
           </Chip>
           {dealCount > 0 && (
             <Chip active={onlyDeals} onClick={() => setOnlyDeals((v) => !v)} accent>
-              🔥 Deals ({dealCount})
+              Deals ({dealCount})
             </Chip>
           )}
           {visibleCategories.map((c) => (
@@ -160,7 +160,7 @@ export default function ProductBrowser({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8">
           {filtered.map((p, i) => (
             <div key={p.id} className="animate-fade-in-up" style={{ animationDelay: `${Math.min(i * 40, 320)}ms` }}>
               <ProductCard product={p} whatsapp={whatsapp} priority={i < 4} />
@@ -188,12 +188,14 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 font-body text-xs font-medium px-3.5 py-2 rounded-full border transition-colors ${
+      className={`shrink-0 font-body text-[13px] font-medium px-4 py-2 rounded-full border transition-colors ${
         active
-          ? "bg-copper text-ink border-copper"
+          ? accent
+            ? "bg-copper text-ink border-copper"
+            : "bg-paper text-ink border-paper"
           : accent
-          ? "border-copper/50 text-copper-bright hover:bg-copper/10"
-          : "border-line text-muted hover:text-paper hover:border-muted"
+          ? "border-copper/40 bg-copper/5 text-copper-bright hover:bg-copper/10"
+          : "border-line bg-ink text-paper hover:border-paper/40"
       }`}
     >
       {children}

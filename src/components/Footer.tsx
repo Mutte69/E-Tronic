@@ -7,11 +7,11 @@ export default function Footer({ settings }: { settings: Settings | null }) {
   const hasMib = settings?.mib_account_number;
 
   return (
-    <footer id="contact" className="border-t border-line mt-16 pb-24 sm:pb-0">
+    <footer id="contact" className="bg-surface mt-16 pb-24 sm:pb-0">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 py-14 grid gap-10 sm:grid-cols-2">
         <div>
-          <p className="font-display text-sm tracking-[0.2em] text-copper-bright uppercase mb-3">
-            Visit / Contact
+          <p className="font-body text-xs font-semibold text-muted mb-3">
+            Contact
           </p>
           <p className="font-body text-paper text-lg mb-1">
             {settings?.business_name ?? "E Tronic"}
@@ -34,13 +34,13 @@ export default function Footer({ settings }: { settings: Settings | null }) {
 
         {(hasBml || hasMib) && (
           <div>
-            <p className="font-display text-sm tracking-[0.2em] text-copper-bright uppercase mb-3">
-              Bank Transfer
+            <p className="font-body text-xs font-semibold text-muted mb-3">
+              Bank transfer
             </p>
             <div className="space-y-4">
               {hasBml && (
-                <div className="border border-line rounded-2xl px-4 py-3 bg-surface">
-                  <p className="font-body text-xs text-muted uppercase tracking-wide mb-1">
+                <div className="border border-line rounded-2xl px-4 py-3 bg-ink">
+                  <p className="font-body text-xs font-semibold text-muted mb-1">
                     BML
                   </p>
                   <p className="font-body text-sm text-paper">
@@ -50,8 +50,8 @@ export default function Footer({ settings }: { settings: Settings | null }) {
                 </div>
               )}
               {hasMib && (
-                <div className="border border-line rounded-2xl px-4 py-3 bg-surface">
-                  <p className="font-body text-xs text-muted uppercase tracking-wide mb-1">
+                <div className="border border-line rounded-2xl px-4 py-3 bg-ink">
+                  <p className="font-body text-xs font-semibold text-muted mb-1">
                     MIB
                   </p>
                   <p className="font-body text-sm text-paper">

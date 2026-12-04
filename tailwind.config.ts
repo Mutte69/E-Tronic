@@ -5,16 +5,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#0A0A0A",
-        surface: "#141413",
-        "surface-raised": "#1B1A18",
-        line: "#2A2926",
-        paper: "#F5F3EE",
-        muted: "#8C887F",
+        ink: "rgb(var(--c-ink) / <alpha-value>)",
+        surface: "rgb(var(--c-surface) / <alpha-value>)",
+        "surface-raised": "rgb(var(--c-surface-raised) / <alpha-value>)",
+        line: "rgb(var(--c-line) / <alpha-value>)",
+        paper: "rgb(var(--c-paper) / <alpha-value>)",
+        muted: "rgb(var(--c-muted) / <alpha-value>)",
         copper: {
-          DEFAULT: "#C6793D",
-          bright: "#E8A85C",
-          dim: "#8A5227",
+          DEFAULT: "rgb(var(--c-copper) / <alpha-value>)",
+          bright: "rgb(var(--c-copper-bright) / <alpha-value>)",
+          dim: "rgb(var(--c-copper-dim) / <alpha-value>)",
         },
       },
       fontFamily: {

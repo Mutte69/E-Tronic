@@ -23,8 +23,8 @@ export default function ProductCard({
 
   return (
     <>
-      <article className="group relative flex flex-col h-full rounded-2xl border border-line bg-surface overflow-hidden transition-all duration-300 hover:border-copper/40 hover:-translate-y-0.5 hover:shadow-[0_12px_40px_-18px_rgba(198,121,61,0.45)]">
-        <div className="relative">
+      <article className="group relative flex flex-col h-full">
+        <div className="relative rounded-2xl overflow-hidden bg-surface transition-shadow duration-300 group-hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.18)]">
           <PhotoCarousel
             urls={product.gallery}
             alt={product.name}
@@ -35,28 +35,28 @@ export default function ProductCard({
           <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
             <DiscountBadge pricing={product.pricing} />
             {product.featured && (
-              <span className="font-mono text-[10px] tracking-wide uppercase bg-ink/75 backdrop-blur text-copper-bright px-2 py-1 rounded-full border border-copper/30">
+              <span className="font-body text-[11px] font-medium bg-ink/90 backdrop-blur text-paper px-2 py-0.5 rounded-md shadow-sm">
                 Featured
               </span>
             )}
           </div>
           {!inStock && (
             <div className="pointer-events-none absolute inset-0 bg-ink/65 flex items-center justify-center">
-              <span className="font-mono text-[11px] tracking-widest uppercase text-paper bg-ink/80 px-3 py-1.5 rounded-full">
+              <span className="font-body text-xs font-semibold text-paper bg-ink px-3 py-1.5 rounded-full shadow-sm">
                 Sold out
               </span>
             </div>
           )}
           {inStock && lowStock && (
-            <span className="pointer-events-none absolute top-2.5 right-2.5 font-mono text-[10px] tracking-wide uppercase bg-ink/80 text-copper-bright px-2 py-1 rounded-full">
+            <span className="pointer-events-none absolute top-2.5 right-2.5 font-body text-[11px] font-medium bg-ink/90 text-copper-bright px-2 py-0.5 rounded-md shadow-sm">
               {lowStock}
             </span>
           )}
         </div>
 
-        <div className="flex flex-col flex-1 p-3 sm:p-4">
+        <div className="flex flex-col flex-1 pt-2.5 px-0.5">
           {product.category_name && (
-            <p className="font-mono text-[10px] uppercase tracking-wider text-muted mb-1 truncate">
+            <p className="font-body text-[11px] text-muted mb-0.5 truncate">
               {product.category_name}
             </p>
           )}
@@ -67,7 +67,7 @@ export default function ProductCard({
           >
             {product.name}
           </button>
-          <div className="mt-auto pt-3 flex items-end justify-between gap-2">
+          <div className="mt-auto pt-2 flex items-center justify-between gap-2">
             <Price pricing={product.pricing} />
             <AddToCartButton product={product} variant="icon" />
           </div>

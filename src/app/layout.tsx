@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart-context";
 
@@ -36,6 +36,10 @@ export const metadata: Metadata = {
       "E Tronic — electronics sales and repair service in Male', Maldives. Devices, parts, and repairs.",
     images: ["/etronic-mark.png"],
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

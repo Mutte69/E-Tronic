@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -8,6 +8,45 @@
   --font-display: "Space Grotesk", sans-serif;
   --font-body: "Inter", sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
+
+  /* Dark theme (admin) — RGB channels so Tailwind opacity works */
+  --c-ink: 10 10 10;
+  --c-surface: 20 20 19;
+  --c-surface-raised: 27 26 24;
+  --c-line: 42 41 38;
+  --c-paper: 245 243 238;
+  --c-muted: 140 136 127;
+  --c-copper: 198 121 61;
+  --c-copper-bright: 232 168 92;
+  --c-copper-dim: 138 82 39;
+}
+
+/* Light theme (public shop) */
+.theme-light {
+  --font-display: "Inter", sans-serif;
+  --font-mono: "Inter", sans-serif;
+
+  --c-ink: 255 255 255;
+  --c-surface: 246 245 243;
+  --c-surface-raised: 238 236 233;
+  --c-line: 230 228 224;
+  --c-paper: 17 17 17;
+  --c-muted: 110 108 104;
+  --c-copper: 176 92 34;
+  --c-copper-bright: 156 78 24;
+  --c-copper-dim: 150 78 28;
+  background-color: #fff;
+  color: #111;
+}
+.theme-light .font-display {
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.theme-light .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+body:has(.theme-light) {
+  background-color: #fff;
 }
 
 html {

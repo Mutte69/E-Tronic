@@ -83,11 +83,11 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
       {count > 0 && !open && (
         <button
           onClick={() => setOpen(true)}
-          className="sm:hidden fixed bottom-4 inset-x-4 z-50 flex items-center justify-between rounded-2xl bg-copper active:scale-[0.98] transition-all duration-150 text-ink font-body text-sm font-semibold px-5 py-3.5 shadow-[0_10px_30px_-10px_rgba(198,121,61,0.8)]"
+          className="sm:hidden fixed bottom-4 inset-x-4 z-50 flex items-center justify-between rounded-2xl bg-paper active:scale-[0.98] transition-all duration-150 text-ink font-body text-sm font-semibold px-5 py-4 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]"
           aria-label="Open cart"
         >
           <span className="flex items-center gap-2">
-            <span className="bg-ink text-copper-bright rounded-full min-w-[22px] h-[22px] px-1 flex items-center justify-center text-[11px] font-mono">
+            <span className="bg-copper text-ink rounded-full min-w-[22px] h-[22px] px-1 flex items-center justify-center text-[11px] font-mono">
               {count}
             </span>
             View cart
@@ -109,7 +109,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
           onClick={() => setOpen(false)}
         />
         <div
-          className={`relative w-full max-w-md bg-surface border-l border-line h-full overflow-y-auto p-5 sm:p-6 transition-transform duration-300 ease-out ${
+          className={`relative w-full max-w-md bg-ink border-l border-line h-full overflow-y-auto p-5 sm:p-6 transition-transform duration-300 ease-out ${
             open ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -158,7 +158,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                 {items.map((item) => (
                   <div
                     key={item.product_id}
-                    className="border border-line rounded-xl p-3 bg-surface-raised/40"
+                    className="border border-line rounded-xl p-3 bg-surface"
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="font-body text-sm text-paper">{item.name}</p>
@@ -248,7 +248,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     <input
                       name="customer_name"
                       required
-                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -258,7 +258,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     <input
                       name="customer_phone"
                       required
-                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -269,7 +269,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       name="customer_address"
                       required
                       rows={2}
-                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
 
@@ -288,7 +288,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
 
               <div className="flex items-center gap-2 mb-4">
                 <span className="flex-1 h-px bg-line" />
-                <span className="font-mono text-[10px] text-muted uppercase">or</span>
+                <span className="font-body text-[11px] text-muted">or</span>
                 <span className="flex-1 h-px bg-line" />
               </div>
 
@@ -327,7 +327,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       value={quoteName}
                       onChange={(e) => setQuoteName(e.target.value)}
                       required
-                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -338,7 +338,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       value={quotePhone}
                       onChange={(e) => setQuotePhone(e.target.value)}
                       required
-                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -348,7 +348,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     <input
                       value={quoteTin}
                       onChange={(e) => setQuoteTin(e.target.value)}
-                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-mono text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface border border-line px-3 py-2.5 font-mono text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
 
