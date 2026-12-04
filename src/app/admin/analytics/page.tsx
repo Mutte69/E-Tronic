@@ -22,7 +22,7 @@ function monthKey(d: Date) {
 }
 
 export default async function AnalyticsPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: invoiceData }, { data: orderData }, { data: settingsData }] = await Promise.all([
     supabase.from("invoices").select("*"),
     supabase.from("orders").select("*"),
@@ -82,7 +82,7 @@ export default async function AnalyticsPage() {
   return (
     <div className="min-h-screen">
       <AdminNav active="/admin/analytics" />
-      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-8">
         <h1 className="font-display text-2xl mb-6">Analytics</h1>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
@@ -113,7 +113,7 @@ export default async function AnalyticsPage() {
           </div>
 
           {!hasAnyData ? (
-            <p className="font-body text-sm text-muted border border-line rounded-lg bg-surface p-6 text-center">
+            <p className="font-body text-sm text-muted border border-line rounded-2xl bg-surface p-6 text-center">
               No paid invoices yet this week — sales will chart here once invoices are marked paid.
             </p>
           ) : (
@@ -167,7 +167,7 @@ export default async function AnalyticsPage() {
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="border border-line rounded-lg bg-surface p-4">
+    <div className="border border-line rounded-2xl bg-surface p-4">
       <p className="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
         {label}
       </p>

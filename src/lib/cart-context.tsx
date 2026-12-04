@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -19,6 +20,11 @@ type CartContextValue = {
   clear: () => void;
   subtotal: number;
   count: number;
+  isOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
+  /** bumps every time something is added, for a small "added" animation */
+  lastAddedAt: number;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -26,11 +32,18 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartLineItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [lastAddedAt, setLastAddedAt] = useState(0);
+  const openCart = useCallback(() => setIsOpen(true), []);
+  const closeCart = useCallback(() => setIsOpen(false), []);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setItems(parsed);
+      }
     } catch {
       // ignore corrupt storage
     }
@@ -47,11 +60,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   const addItem: CartContextValue["addItem"] = (item, qty = 1) => {
+    setLastAddedAt(Date.now());
     setItems((prev) => {
       const existing = prev.find((i) => i.product_id === item.product_id);
       if (existing) {
         return prev.map((i) =>
-          i.product_id === item.product_id ? { ...i, qty: i.qty + qty } : i
+          i.product_id === item.product_id
+            ? { ...i, ...item, qty: Math.min(999, i.qty + qty) }
+            : i
         );
       }
       return [...prev, { ...item, qty }];
@@ -68,7 +84,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) => (i.product_id === productId ? { ...i, qty } : i))
+      prev.map((i) => (i.product_id === productId ? { ...i, qty: Math.min(999, qty) } : i))
     );
   };
 
@@ -89,7 +105,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, setQty, clear, subtotal, count }}
+      value={{
+        items,
+        addItem,
+        removeItem,
+        setQty,
+        clear,
+        subtotal,
+        count,
+        isOpen,
+        openCart,
+        closeCart,
+        lastAddedAt,
+      }}
     >
       {children}
     </CartContext.Provider>

@@ -8,6 +8,13 @@ const nextConfig = {
       },
     ],
   },
+  experimental: {
+    serverActions: {
+      // product photos are compressed in the browser first, but allow up
+      // to 5 photos per save with room to spare
+      bodySizeLimit: "25mb",
+    },
+  },
 };
 
 module.exports = nextConfig;

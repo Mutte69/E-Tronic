@@ -18,11 +18,12 @@ const TERMS =
 export default async function InvoiceViewPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
   const [{ data: invoice }, { data: settings }] = await Promise.all([
-    supabase.from("invoices").select("*").eq("id", params.id).single(),
+    supabase.from("invoices").select("*").eq("id", id).single(),
     supabase.from("settings").select("*").eq("id", 1).single(),
   ]);
 
@@ -44,7 +45,7 @@ export default async function InvoiceViewPage({
         <AdminNav active="/admin/invoices" />
       </div>
 
-      <main className="mx-auto max-w-2xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-2xl px-5 sm:px-8 py-8">
         <div className="flex items-center justify-between mb-6 print:hidden">
           <h1 className="font-display text-2xl">Invoice #{inv.invoice_no}</h1>
           <div className="flex items-center gap-3">
@@ -69,7 +70,7 @@ export default async function InvoiceViewPage({
           </div>
         </div>
 
-        <div className="relative border border-line rounded-lg bg-surface p-8 bracket-frame">
+        <div className="relative border border-line rounded-2xl bg-surface p-8 bracket-frame">
           {isPaid && (
             <div className="absolute top-8 right-8 rotate-[-12deg] border-4 border-copper text-copper-bright font-display text-3xl tracking-widest px-4 py-1 rounded-md opacity-90">
               PAID
@@ -225,7 +226,7 @@ export default async function InvoiceViewPage({
           </p>
         </div>
 
-        <div className="mt-6 border border-line rounded-lg bg-surface p-6 print:hidden">
+        <div className="mt-6 border border-line rounded-2xl bg-surface p-6 print:hidden">
           <h2 className="font-display text-sm tracking-[0.2em] uppercase text-copper-bright mb-3">
             Delivery note
           </h2>
@@ -249,7 +250,7 @@ export default async function InvoiceViewPage({
                 </label>
                 <input
                   name="received_by"
-                  className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                  className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
                 />
               </div>
               <div>
@@ -258,12 +259,12 @@ export default async function InvoiceViewPage({
                 </label>
                 <input
                   name="notes"
-                  className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                  className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
                 />
               </div>
               <SubmitButton
                 pendingText="Creating…"
-                className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-4 py-2"
+                className="rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-4 py-2"
               >
                 Create delivery note
               </SubmitButton>

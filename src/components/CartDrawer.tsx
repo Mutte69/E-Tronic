@@ -5,11 +5,13 @@ import { useCart } from "@/lib/cart-context";
 import { createOrder, createPublicQuotation } from "@/app/actions";
 import { downloadQuotationPdf } from "@/lib/quotation-pdf";
 import SubmitButton from "@/components/SubmitButton";
+import { formatMVR } from "@/lib/pricing";
 import type { Settings } from "@/lib/types";
 
 export default function CartDrawer({ settings }: { settings: Settings | null }) {
-  const { items, removeItem, setQty, subtotal, count, clear } = useCart();
-  const [open, setOpen] = useState(false);
+  const { items, removeItem, setQty, subtotal, count, clear, isOpen: open, openCart, closeCart } = useCart();
+  const setOpen = (v: boolean) => (v ? openCart() : closeCart());
+  const [showQuote, setShowQuote] = useState(false);
   const [renderedAt, setRenderedAt] = useState(0);
 
   const [quoteName, setQuoteName] = useState("");
@@ -23,6 +25,23 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
   useEffect(() => {
     if (open && !renderedAt) setRenderedAt(Date.now());
   }, [open, renderedAt]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeCart();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, closeCart]);
+
+  const savings = items.reduce(
+    (s, i) => s + (i.original_price && i.original_price > i.price ? (i.original_price - i.price) * i.qty : 0),
+    0
+  );
 
   async function handleGetQuotation() {
     setQuoteError(null);
@@ -61,42 +80,49 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-copper hover:bg-copper-bright active:scale-95 transition-all duration-150 text-ink font-mono text-xs font-medium px-4 py-3 shadow-lg"
-        aria-label="Open cart"
-      >
-        Cart
-        {count > 0 && (
-          <span className="bg-ink text-copper-bright rounded-full w-5 h-5 flex items-center justify-center text-[10px]">
-            {count}
+      {count > 0 && !open && (
+        <button
+          onClick={() => setOpen(true)}
+          className="sm:hidden fixed bottom-4 inset-x-4 z-50 flex items-center justify-between rounded-2xl bg-copper active:scale-[0.98] transition-all duration-150 text-ink font-body text-sm font-semibold px-5 py-3.5 shadow-[0_10px_30px_-10px_rgba(198,121,61,0.8)]"
+          aria-label="Open cart"
+        >
+          <span className="flex items-center gap-2">
+            <span className="bg-ink text-copper-bright rounded-full min-w-[22px] h-[22px] px-1 flex items-center justify-center text-[11px] font-mono">
+              {count}
+            </span>
+            View cart
           </span>
-        )}
-      </button>
+          <span className="font-mono">{formatMVR(subtotal)}</span>
+        </button>
+      )}
 
       <div
-        className={`fixed inset-0 z-50 flex justify-end transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[90] flex justify-end transition-opacity duration-300 ${
           open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
+        aria-hidden={!open}
       >
         <button
-          className="absolute inset-0 bg-black/70"
+          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           aria-label="Close cart"
           tabIndex={open ? 0 : -1}
           onClick={() => setOpen(false)}
         />
         <div
-          className={`relative w-full max-w-sm bg-surface border-l border-line h-full overflow-y-auto p-6 transition-transform duration-300 ease-out ${
+          className={`relative w-full max-w-md bg-surface border-l border-line h-full overflow-y-auto p-5 sm:p-6 transition-transform duration-300 ease-out ${
             open ? "translate-x-0" : "translate-x-full"
           }`}
         >
           <div className="flex items-center justify-between mb-6">
-            <h2 className="font-display text-lg">Your cart</h2>
+            <h2 className="font-display text-xl">
+              Your cart {count > 0 && <span className="text-muted text-base">({count})</span>}
+            </h2>
             <button
               onClick={() => setOpen(false)}
-              className="font-mono text-xs text-muted hover:text-paper"
+              className="w-9 h-9 rounded-full bg-surface-raised text-paper flex items-center justify-center hover:bg-line transition-colors"
+              aria-label="Close cart"
             >
-              Close
+              ✕
             </button>
           </div>
 
@@ -116,14 +142,23 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
               </button>
             </div>
           ) : items.length === 0 ? (
-            <p className="font-body text-sm text-muted">Your cart is empty.</p>
+            <div className="text-center py-16">
+              <p className="font-display text-lg text-paper mb-1">Your cart is empty</p>
+              <p className="font-body text-sm text-muted mb-5">Add a few items and order in one WhatsApp message.</p>
+              <button
+                onClick={() => setOpen(false)}
+                className="rounded-xl bg-copper hover:bg-copper-bright text-ink font-body text-sm font-semibold px-5 py-2.5"
+              >
+                Browse products
+              </button>
+            </div>
           ) : (
             <>
               <div className="space-y-4 mb-6">
                 {items.map((item) => (
                   <div
                     key={item.product_id}
-                    className="border border-line rounded-md p-3"
+                    className="border border-line rounded-xl p-3 bg-surface-raised/40"
                   >
                     <div className="flex items-center justify-between mb-2">
                       <p className="font-body text-sm text-paper">{item.name}</p>
@@ -138,7 +173,8 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setQty(item.product_id, item.qty - 1)}
-                          className="w-6 h-6 rounded-sm border border-line text-paper font-mono text-xs"
+                          className="w-8 h-8 rounded-lg border border-line text-paper font-mono text-sm"
+                          aria-label="Less"
                         >
                           −
                         </button>
@@ -147,28 +183,43 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                         </span>
                         <button
                           onClick={() => setQty(item.product_id, item.qty + 1)}
-                          className="w-6 h-6 rounded-sm border border-line text-paper font-mono text-xs"
+                          className="w-8 h-8 rounded-lg border border-line text-paper font-mono text-sm"
+                          aria-label="More"
                         >
                           +
                         </button>
                       </div>
-                      <span className="font-mono text-sm text-copper-bright">
-                        MVR {(item.price * item.qty).toFixed(2)}
+                      <span className="text-right">
+                        {item.original_price && item.original_price > item.price && (
+                          <span className="block font-mono text-[11px] text-muted line-through">
+                            {formatMVR(item.original_price * item.qty)}
+                          </span>
+                        )}
+                        <span className="font-mono text-sm text-copper-bright">
+                          {formatMVR(item.price * item.qty)}
+                        </span>
                       </span>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="flex items-center justify-between mb-6 font-body text-sm">
+              {savings > 0 && (
+                <div className="flex items-center justify-between mb-1 font-body text-sm">
+                  <span className="text-muted">You save</span>
+                  <span className="font-mono text-copper-bright">−{formatMVR(savings)}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between mb-2 font-body text-sm">
                 <span className="text-muted">Total</span>
-                <span className="font-mono text-copper-bright text-base">
-                  MVR {subtotal.toFixed(2)}
-                </span>
+                <span className="font-mono text-paper text-lg font-medium">{formatMVR(subtotal)}</span>
               </div>
+              <p className="font-body text-[11px] text-muted mb-6">
+                Final prices are confirmed when we receive your order.
+              </p>
 
               {/* WhatsApp order */}
-              <div className="border border-line rounded-lg p-4 mb-4">
+              <div className="border border-line rounded-2xl p-4 mb-4">
                 <p className="font-display text-sm text-paper mb-3">
                   Order via WhatsApp
                 </p>
@@ -197,7 +248,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     <input
                       name="customer_name"
                       required
-                      className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -207,7 +258,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     <input
                       name="customer_phone"
                       required
-                      className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -218,13 +269,13 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       name="customer_address"
                       required
                       rows={2}
-                      className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
 
                   <SubmitButton
                     pendingText="Sending…"
-                    className="w-full justify-center rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium py-2.5"
+                    className="w-full justify-center rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-semibold py-3"
                   >
                     Send order to WhatsApp
                   </SubmitButton>
@@ -242,7 +293,16 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
               </div>
 
               {/* Self-service quotation */}
-              <div className="border border-line rounded-lg p-4">
+              {!showQuote ? (
+                <button
+                  type="button"
+                  onClick={() => setShowQuote(true)}
+                  className="w-full rounded-xl border border-line hover:border-copper/50 text-paper font-body text-sm py-3 transition-colors"
+                >
+                  Need a quotation PDF instead?
+                </button>
+              ) : (
+              <div className="border border-line rounded-2xl p-4">
                 <p className="font-display text-sm text-paper mb-3">
                   Get a quotation (PDF)
                 </p>
@@ -267,7 +327,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       value={quoteName}
                       onChange={(e) => setQuoteName(e.target.value)}
                       required
-                      className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -278,7 +338,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                       value={quotePhone}
                       onChange={(e) => setQuotePhone(e.target.value)}
                       required
-                      className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-body text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
                   <div>
@@ -288,7 +348,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     <input
                       value={quoteTin}
                       onChange={(e) => setQuoteTin(e.target.value)}
-                      className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper focus:border-copper outline-none"
+                      className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2.5 font-mono text-sm text-paper focus:border-copper outline-none"
                     />
                   </div>
 
@@ -296,7 +356,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                     type="button"
                     onClick={handleGetQuotation}
                     disabled={quoting || !quoteName.trim() || !quotePhone.trim()}
-                    className="w-full rounded-md border border-copper/60 text-copper-bright hover:bg-copper hover:text-ink transition-colors font-body text-sm font-medium py-2.5 disabled:opacity-50"
+                    className="w-full rounded-xl border border-copper/60 text-copper-bright hover:bg-copper hover:text-ink transition-colors font-body text-sm font-medium py-2.5 disabled:opacity-50"
                   >
                     {quoting ? "Preparing…" : "Get a quotation (PDF)"}
                   </button>
@@ -310,6 +370,7 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
                   </p>
                 </div>
               </div>
+              )}
             </>
           )}
         </div>

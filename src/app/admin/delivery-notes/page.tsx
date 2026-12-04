@@ -7,7 +7,7 @@ import type { DeliveryNote } from "@/lib/types";
 export const revalidate = 0;
 
 export default async function DeliveryNotesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("delivery_notes")
     .select("*")
@@ -18,7 +18,7 @@ export default async function DeliveryNotesPage() {
   return (
     <div className="min-h-screen">
       <AdminNav active="/admin/delivery-notes" />
-      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-8">
         <h1 className="font-display text-2xl mb-6">Delivery notes</h1>
 
         {notes.length === 0 ? (
@@ -32,7 +32,7 @@ export default async function DeliveryNotesPage() {
               <Link
                 key={n.id}
                 href={`/admin/delivery-notes/${n.id}`}
-                className="flex items-center justify-between border border-line rounded-lg bg-surface p-4 hover:border-copper/50 transition-colors"
+                className="flex items-center justify-between border border-line rounded-2xl bg-surface p-4 hover:border-copper/50 transition-colors"
               >
                 <div>
                   <p className="font-mono text-xs text-muted">DN-{n.delivery_no}</p>

@@ -1,10 +1,27 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Product, Category } from "@/lib/types";
 import { generateProductCard } from "@/lib/card-generator";
-import SubmitButton from "@/components/SubmitButton";
+import { compressImage } from "@/lib/compress-image";
+
+const MAX_PHOTOS = 5;
+
+type Photo =
+  | { id: string; kind: "existing"; url: string }
+  | { id: string; kind: "new"; file: File; preview: string; branded: boolean };
+
+const inputCls =
+  "w-full rounded-xl bg-surface-raised border border-line px-3.5 py-3 sm:py-2.5 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none transition-colors";
+const labelCls = "block font-body text-xs font-medium text-muted mb-1.5";
+
+function toDateInput(iso: string | null | undefined) {
+  if (!iso) return "";
+  // show the date in Maldives time (UTC+5)
+  return new Date(new Date(iso).getTime() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+}
 
 export default function ProductForm({
   product,
@@ -12,370 +29,501 @@ export default function ProductForm({
   categories = [],
 }: {
   product?: Product;
-  action: (formData: FormData) => void;
+  action: (formData: FormData) => Promise<void> | void;
   categories?: Category[];
 }) {
-  const nameRef = useRef<HTMLInputElement>(null);
-  const priceRef = useRef<HTMLInputElement>(null);
-  const hiddenImageRef = useRef<HTMLInputElement>(null);
-  const extraInputRef = useRef<HTMLInputElement>(null);
-
-  const [rawFile, setRawFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(product?.image_url ?? null);
-  const [cardReady, setCardReady] = useState(false);
-  const [generating, setGenerating] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [busyPhoto, setBusyPhoto] = useState<string | null>(null);
 
-  const [keepImages, setKeepImages] = useState<string[]>(product?.images ?? []);
-  const [pendingExtraFiles, setPendingExtraFiles] = useState<File[]>([]);
-  const MAX_EXTRA = 4;
+  const [name, setName] = useState(product?.name ?? "");
+  const [price, setPrice] = useState(product?.price != null ? String(product.price) : "");
+  const [salePrice, setSalePrice] = useState(product?.sale_price != null ? String(product.sale_price) : "");
+  const [saleEnds, setSaleEnds] = useState(toDateInput(product?.sale_ends_at));
+  const [cost, setCost] = useState(product?.cost_price != null ? String(product.cost_price) : "");
 
-  function handleRawFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] ?? null;
-    setRawFile(file);
-    setCardReady(false);
-    setError(null);
-    if (hiddenImageRef.current) hiddenImageRef.current.value = "";
-    setPreview(file ? URL.createObjectURL(file) : product?.image_url ?? null);
+  const [photos, setPhotos] = useState<Photo[]>(() =>
+    [product?.image_url, ...(product?.images ?? [])]
+      .filter((u): u is string => !!u)
+      .slice(0, MAX_PHOTOS)
+      .map((url, i) => ({ id: `e${i}`, kind: "existing" as const, url }))
+  );
+  const removedCount = useMemo(() => {
+    const original = [product?.image_url, ...(product?.images ?? [])].filter(Boolean) as string[];
+    const kept = new Set(photos.filter((p) => p.kind === "existing").map((p) => (p as { url: string }).url));
+    return original.filter((u) => !kept.has(u)).length;
+  }, [photos, product]);
+
+  // free preview URLs when the form goes away
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(
+    () => () => photosRef.current.forEach((p) => p.kind === "new" && URL.revokeObjectURL(p.preview)),
+    []
+  );
+
+  const priceN = parseFloat(price);
+  const saleN = parseFloat(salePrice);
+  const costN = parseFloat(cost);
+  const hasSale = salePrice.trim() !== "" && Number.isFinite(saleN);
+  const saleInvalid = hasSale && Number.isFinite(priceN) && saleN >= priceN;
+  const sellingAt = hasSale && !saleInvalid ? saleN : priceN;
+  const profit = Number.isFinite(costN) && Number.isFinite(sellingAt) ? sellingAt - costN : null;
+
+  async function addFiles(list: FileList | null) {
+    if (!list) return;
+    const room = MAX_PHOTOS - photos.length;
+    const picked = Array.from(list).filter((f) => f.type.startsWith("image/")).slice(0, room);
+    if (Array.from(list).length > room) setError(`Only ${MAX_PHOTOS} photos per product — extra ones were skipped.`);
+    setBusyPhoto("adding");
+    const prepared = await Promise.all(picked.map((f) => compressImage(f)));
+    setBusyPhoto(null);
+    setPhotos((prev) => [
+      ...prev,
+      ...prepared.map((file) => ({
+        id: `n${crypto.randomUUID().slice(0, 8)}`,
+        kind: "new" as const,
+        file,
+        preview: URL.createObjectURL(file),
+        branded: false,
+      })),
+    ]);
+    if (pickerRef.current) pickerRef.current.value = "";
   }
 
-  async function handleGenerateCard() {
-    if (!rawFile) return;
-    const name = nameRef.current?.value?.trim();
-    const price = priceRef.current?.value ?? "0";
-    if (!name) {
-      setError("Add the item name before generating the card.");
+  function remove(id: string) {
+    setPhotos((prev) => {
+      const p = prev.find((x) => x.id === id);
+      if (p?.kind === "new") URL.revokeObjectURL(p.preview);
+      return prev.filter((x) => x.id !== id);
+    });
+  }
+
+  function move(id: string, dir: -1 | 1) {
+    setPhotos((prev) => {
+      const i = prev.findIndex((x) => x.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }
+
+  function makeCover(id: string) {
+    setPhotos((prev) => {
+      const p = prev.find((x) => x.id === id);
+      return p ? [p, ...prev.filter((x) => x.id !== id)] : prev;
+    });
+  }
+
+  async function brand(id: string) {
+    const p = photos.find((x) => x.id === id);
+    if (!p || p.kind !== "new") return;
+    if (!name.trim()) {
+      setError("Add the item name first, then make the branded card.");
       return;
     }
-
-    setGenerating(true);
     setError(null);
+    setBusyPhoto(id);
     try {
-      const blob = await generateProductCard({ file: rawFile, name, price });
-      const generatedFile = new File([blob], "product-card.jpg", {
-        type: "image/jpeg",
-      });
-
-      const dt = new DataTransfer();
-      dt.items.add(generatedFile);
-      if (hiddenImageRef.current) hiddenImageRef.current.files = dt.files;
-
-      setPreview(URL.createObjectURL(generatedFile));
-      setCardReady(true);
+      const shownPrice = hasSale && !saleInvalid ? salePrice : price || "0";
+      const blob = await generateProductCard({ file: p.file, name: name.trim(), price: shownPrice });
+      const file = new File([blob], "product-card.jpg", { type: "image/jpeg" });
+      URL.revokeObjectURL(p.preview);
+      setPhotos((prev) =>
+        prev.map((x) => (x.id === id ? { ...x, file, preview: URL.createObjectURL(file), branded: true } : x))
+      );
     } catch {
-      setError("Couldn't generate the card — try a different photo.");
+      setError("Couldn't make the branded card — try a different photo.");
     } finally {
-      setGenerating(false);
+      setBusyPhoto(null);
     }
   }
 
-  const needsCard = rawFile && !cardReady;
-
-  function syncExtraInput(files: File[]) {
-    const dt = new DataTransfer();
-    files.forEach((f) => dt.items.add(f));
-    if (extraInputRef.current) extraInputRef.current.files = dt.files;
-  }
-
-  function handleExtraFilesChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const newlyPicked = Array.from(e.target.files ?? []);
-    const remaining = MAX_EXTRA - keepImages.length - pendingExtraFiles.length;
-    const accepted = newlyPicked.slice(0, Math.max(0, remaining));
-    const combined = [...pendingExtraFiles, ...accepted];
-
-    setPendingExtraFiles(combined);
-    syncExtraInput(combined);
-  }
-
-  function removePendingFile(index: number) {
-    const combined = pendingExtraFiles.filter((_, i) => i !== index);
-    setPendingExtraFiles(combined);
-    syncExtraInput(combined);
-  }
-
-  function removeKeptImage(url: string) {
-    setKeepImages((prev) => prev.filter((u) => u !== url));
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (saleInvalid) {
+      setError("The sale price must be lower than the normal price.");
+      return;
+    }
+    setError(null);
+    const fd = new FormData(e.currentTarget);
+    fd.delete("photo_picker");
+    const plan = photos.map((p) =>
+      p.kind === "existing" ? { kind: "existing", url: p.url } : { kind: "new", key: p.id }
+    );
+    fd.set("photos", JSON.stringify(plan));
+    photos.forEach((p) => p.kind === "new" && fd.set(`photo_${p.id}`, p.file));
+    startTransition(async () => {
+      try {
+        await action(fd);
+      } catch (err) {
+        // a redirect after saving is not an error
+        if (err && typeof err === "object" && "digest" in err && String((err as { digest: string }).digest).startsWith("NEXT_REDIRECT")) return;
+        setError(err instanceof Error ? err.message : "Couldn't save. Check your connection and try again.");
+      }
+    });
   }
 
   return (
-    <form action={action} className="space-y-5 max-w-lg">
-      <div>
-        <label className="block font-body text-xs text-muted mb-1" htmlFor="name">
-          Item name
-        </label>
-        <input
-          id="name"
-          name="name"
-          ref={nameRef}
-          required
-          defaultValue={product?.name}
-          onChange={() => setCardReady(false)}
-          className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
-        />
-      </div>
+    <form ref={formRef} onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 lg:gap-6 items-start pb-24 lg:pb-0">
+      <div className="contents lg:block lg:space-y-6">
+        {/* Photos */}
+        <Card order="order-1" title="Photos" hint={`${photos.length} of ${MAX_PHOTOS}`}>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+            {photos.map((p, i) => (
+              <div key={p.id} className="relative group">
+                <div
+                  className={`relative aspect-square rounded-xl overflow-hidden border-2 ${
+                    i === 0 ? "border-copper" : "border-line"
+                  }`}
+                >
+                  <Image
+                    src={p.kind === "existing" ? p.url : p.preview}
+                    alt={`Photo ${i + 1}`}
+                    fill
+                    sizes="160px"
+                    className="object-cover"
+                    unoptimized={p.kind === "new"}
+                  />
+                  {busyPhoto === p.id && (
+                    <div className="absolute inset-0 bg-ink/70 flex items-center justify-center">
+                      <span className="w-5 h-5 rounded-full border-2 border-copper border-t-transparent animate-spin" />
+                    </div>
+                  )}
+                  <span className="absolute top-1.5 left-1.5 font-mono text-[9px] uppercase tracking-wide bg-ink/80 text-paper px-1.5 py-0.5 rounded">
+                    {i === 0 ? "Cover" : i + 1}
+                  </span>
+                  {p.kind === "new" && (
+                    <span className="absolute bottom-1.5 left-1.5 font-mono text-[9px] uppercase tracking-wide bg-copper text-ink px-1.5 py-0.5 rounded">
+                      {p.branded ? "Branded" : "New"}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => remove(p.id)}
+                    className="absolute top-1.5 right-1.5 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-ink/85 text-paper hover:bg-red-600 transition-colors flex items-center justify-center"
+                    aria-label={`Delete photo ${i + 1}`}
+                    title="Delete this photo"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.4">
+                      <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                </div>
+                {i !== 0 && (
+                  <button
+                    type="button"
+                    onClick={() => makeCover(p.id)}
+                    className="sm:hidden w-full mt-1.5 rounded-lg border border-line text-paper font-body text-[11px] py-2"
+                  >
+                    Make cover
+                  </button>
+                )}
+                <div className="hidden sm:flex items-center justify-between gap-1 mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => move(p.id, -1)}
+                    disabled={i === 0}
+                    className="w-7 h-7 rounded-lg border border-line text-muted hover:text-paper disabled:opacity-30 text-xs"
+                    aria-label="Move left"
+                  >
+                    ←
+                  </button>
+                  {i !== 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => makeCover(p.id)}
+                      className="flex-1 font-body text-[10px] text-muted hover:text-copper-bright"
+                    >
+                      Make cover
+                    </button>
+                  ) : (
+                    <span className="flex-1" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => move(p.id, 1)}
+                    disabled={i === photos.length - 1}
+                    className="w-7 h-7 rounded-lg border border-line text-muted hover:text-paper disabled:opacity-30 text-xs"
+                    aria-label="Move right"
+                  >
+                    →
+                  </button>
+                </div>
+                {p.kind === "new" && (
+                  <button
+                    type="button"
+                    onClick={() => brand(p.id)}
+                    disabled={!!busyPhoto}
+                    className="w-full mt-1 rounded-lg border border-copper/50 text-copper-bright hover:bg-copper hover:text-ink transition-colors font-body text-[11px] sm:text-[10px] font-medium py-2 sm:py-1.5 disabled:opacity-50"
+                  >
+                    {p.branded ? "Re-brand" : "Brand it"}
+                  </button>
+                )}
+              </div>
+            ))}
 
-      <div>
-        <label className="block font-body text-xs text-muted mb-1" htmlFor="code">
-          Item code <span className="text-muted">(optional — helps you find it fast later)</span>
-        </label>
-        <input
-          id="code"
-          name="code"
-          defaultValue={product?.code ?? ""}
-          placeholder="e.g. MTR-01"
-          className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
-        />
-      </div>
-
-      <div>
-        <label className="block font-body text-xs text-muted mb-1" htmlFor="caption">
-          Short description <span className="text-muted">(optional)</span>
-        </label>
-        <textarea
-          id="caption"
-          name="caption"
-          rows={3}
-          defaultValue={product?.caption ?? ""}
-          className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block font-body text-xs text-muted mb-1" htmlFor="price">
-            Selling price (MVR)
-          </label>
-          <input
-            id="price"
-            name="price"
-            ref={priceRef}
-            type="number"
-            step="0.01"
-            min="0"
-            required
-            defaultValue={product?.price}
-            onChange={() => setCardReady(false)}
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper focus:border-copper outline-none"
-          />
-        </div>
-        <div>
-          <label className="block font-body text-xs text-muted mb-1" htmlFor="cost_price">
-            Your cost price <span className="text-muted">(private)</span>
-          </label>
-          <input
-            id="cost_price"
-            name="cost_price"
-            type="number"
-            step="0.01"
-            min="0"
-            defaultValue={product?.cost_price ?? ""}
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper focus:border-copper outline-none"
-          />
-          <p className="font-body text-[11px] text-muted mt-1">
-            Used for your profit reports only — never shown to customers.
-          </p>
-        </div>
-      </div>
-
-      <div>
-        <label className="block font-body text-xs text-muted mb-1" htmlFor="rawImage">
-          Photo {product ? "(leave empty to keep current)" : ""}
-        </label>
-        <input
-          id="rawImage"
-          type="file"
-          accept="image/*"
-          onChange={handleRawFileChange}
-          className="w-full font-body text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-copper file:text-ink file:text-xs file:font-medium file:px-3 file:py-2"
-        />
-        {/* the actual file that gets submitted — filled by the raw picker
-            above (on edit, unchanged) or replaced with the generated card */}
-        <input ref={hiddenImageRef} type="file" name="image" className="hidden" />
-
-        {preview && (
-          <div className="relative w-40 h-40 mt-3 rounded-md overflow-hidden border border-line">
-            <Image src={preview} alt="Preview" fill className="object-cover" />
-            {cardReady && (
-              <span className="absolute bottom-1 left-1 font-mono text-[9px] uppercase tracking-wide bg-copper text-ink px-1.5 py-0.5 rounded-sm">
-                Card ready
-              </span>
+            {photos.length < MAX_PHOTOS && (
+              <label
+                className="aspect-square rounded-xl border-2 border-dashed border-line hover:border-copper/60 transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer text-muted hover:text-paper"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  addFiles(e.dataTransfer.files);
+                }}
+              >
+                {busyPhoto === "adding" ? (
+                  <span className="w-5 h-5 rounded-full border-2 border-copper border-t-transparent animate-spin" />
+                ) : (
+                  <>
+                    <span className="text-2xl leading-none">+</span>
+                    <span className="font-body text-xs">Add photos</span>
+                  </>
+                )}
+                <input
+                  ref={pickerRef}
+                  name="photo_picker"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => addFiles(e.target.files)}
+                />
+              </label>
             )}
           </div>
-        )}
+          <p className="font-body text-[11px] text-muted mt-3 leading-relaxed">
+            Up to {MAX_PHOTOS} photos · first is the cover · &ldquo;Brand it&rdquo; adds the logo, name and price.
+            {removedCount > 0 && (
+              <span className="block text-copper-bright mt-1">
+                {removedCount} photo{removedCount > 1 ? "s" : ""} will be deleted when you save.
+              </span>
+            )}
+          </p>
+        </Card>
 
-        {rawFile && (
-          <button
-            type="button"
-            onClick={handleGenerateCard}
-            disabled={generating}
-            className="mt-3 rounded-md border border-copper/60 text-copper-bright hover:bg-copper hover:text-ink transition-colors font-body text-xs font-medium px-4 py-2 disabled:opacity-50"
-          >
-            {generating
-              ? "Generating…"
-              : cardReady
-              ? "Regenerate card"
-              : "Generate branded card"}
-          </button>
-        )}
-        {error && (
-          <p className="font-body text-xs text-copper-bright mt-2">{error}</p>
-        )}
+        {/* Details */}
+        <Card order="order-2" title="Name">
+          <input
+            id="name"
+            name="name"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+                        aria-label="Item name"
+            className={inputCls}
+          />
+        </Card>
+
+        <Card order="order-4" title="Details">
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls} htmlFor="code">
+                  Item code <span className="font-normal">(optional)</span>
+                </label>
+                <input id="code" name="code" defaultValue={product?.code ?? ""} placeholder="e.g. MTR-01" className={`${inputCls} font-mono`} />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="category_id">
+                  Category
+                </label>
+                <select id="category_id" name="category_id" defaultValue={product?.category_id ?? ""} className={inputCls}>
+                  <option value="">No category</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                {categories.length === 0 && (
+                  <Link href="/admin/categories" className="font-body text-[11px] text-copper-bright mt-1 inline-block">
+                    + Create categories
+                  </Link>
+                )}
+              </div>
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="caption">
+                Description <span className="font-normal">(optional)</span>
+              </label>
+              <textarea id="caption" name="caption" rows={4} defaultValue={product?.caption ?? ""} className={inputCls} />
+            </div>
+          </div>
+        </Card>
       </div>
 
-      <div>
-        <label className="block font-body text-xs text-muted mb-1">
-          More photos <span className="text-muted">(optional — up to 5 total with the main one)</span>
-        </label>
-
-        {keepImages.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-2">
-            {keepImages.map((url) => (
-              <div
-                key={url}
-                className="relative w-20 h-20 rounded-md overflow-hidden border border-line"
-              >
-                <Image src={url} alt="" fill className="object-cover" />
-                <button
-                  type="button"
-                  onClick={() => removeKeptImage(url)}
-                  className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-ink/80 text-paper text-[10px] flex items-center justify-center"
-                  aria-label="Remove photo"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <input type="hidden" name="keep_images" value={JSON.stringify(keepImages)} />
-
-        {keepImages.length + pendingExtraFiles.length < MAX_EXTRA && (
-          <>
-            <input
-              ref={extraInputRef}
-              type="file"
-              name="extra_images"
-              accept="image/*"
-              multiple
-              onChange={handleExtraFilesChange}
-              className="w-full font-body text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface-raised file:text-paper file:text-xs file:font-medium file:px-3 file:py-2 file:border file:border-line"
-            />
-            <p className="font-body text-[11px] text-muted mt-1">
-              Picking again adds more — it doesn't replace what you already
-              chose. These show in the customer's photo gallery when they
-              view the item; no branding needed, plain photos are fine.
-            </p>
-          </>
-        )}
-
-        {pendingExtraFiles.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2">
-            {pendingExtraFiles.map((file, i) => (
-              <div
-                key={i}
-                className="relative w-20 h-20 rounded-md overflow-hidden border border-copper/50"
-              >
-                <Image
-                  src={URL.createObjectURL(file)}
-                  alt=""
-                  fill
-                  className="object-cover"
+      <div className="contents lg:block lg:space-y-6 lg:sticky lg:top-24">
+        {/* Pricing */}
+        <Card order="order-3" title="Price">
+          <div className="space-y-4">
+            <div>
+              <label className={labelCls} htmlFor="price">
+                Normal price (MVR)
+              </label>
+              <input id="price" name="price" type="number" step="0.01" min="0" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputCls} font-mono text-base`} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls} htmlFor="sale_price">
+                  Sale price
+                </label>
+                <input
+                  id="sale_price"
+                  name="sale_price"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputMode="decimal"
+                  placeholder="—"
+                  value={salePrice}
+                  onChange={(e) => setSalePrice(e.target.value)}
+                  className={`${inputCls} font-mono ${saleInvalid ? "border-red-500" : ""}`}
                 />
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="sale_ends_at">
+                  Sale ends
+                </label>
+                <input
+                  id="sale_ends_at"
+                  name="sale_ends_at"
+                  type="date"
+                  value={saleEnds}
+                  onChange={(e) => setSaleEnds(e.target.value)}
+                  disabled={!hasSale}
+                  className={`${inputCls} disabled:opacity-40`}
+                />
+              </div>
+            </div>
+            {hasSale && Number.isFinite(priceN) && priceN > 0 && !saleInvalid && (
+              <div className="flex flex-wrap gap-1.5">
+                <span className="font-body text-[11px] text-copper-bright">
+                  −{Math.round(((priceN - saleN) / priceN) * 100)}% off
+                </span>
+                <span className="font-body text-[11px] text-muted">{saleEnds ? "" : "· no end date"}</span>
+              </div>
+            )}
+            {saleInvalid && <p className="font-body text-[11px] text-red-400">Must be lower than the normal price.</p>}
+            <div className="flex flex-wrap gap-1.5">
+              {[5, 10, 15, 20, 25].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  disabled={!Number.isFinite(priceN) || priceN <= 0}
+                  onClick={() => setSalePrice((Math.round(priceN * (1 - pct / 100) * 100) / 100).toFixed(2))}
+                  className="font-mono text-[10px] px-2 py-1 rounded-full border border-line text-muted hover:text-paper hover:border-copper/50 disabled:opacity-30"
+                >
+                  −{pct}%
+                </button>
+              ))}
+              {hasSale && (
                 <button
                   type="button"
-                  onClick={() => removePendingFile(i)}
-                  className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-ink/80 text-paper text-[10px] flex items-center justify-center"
-                  aria-label="Remove photo"
+                  onClick={() => {
+                    setSalePrice("");
+                    setSaleEnds("");
+                  }}
+                  className="font-mono text-[10px] px-2 py-1 rounded-full text-muted hover:text-red-400"
                 >
-                  ✕
+                  Remove sale
                 </button>
-                <span className="absolute bottom-0.5 left-0.5 font-mono text-[8px] uppercase tracking-wide bg-copper text-ink px-1 rounded-sm">
-                  New
-                </span>
-              </div>
-            ))}
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-line">
+              <label className={labelCls} htmlFor="cost_price">
+                Your cost price <span className="font-normal">(private)</span>
+              </label>
+              <input id="cost_price" name="cost_price" type="number" step="0.01" min="0" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={`${inputCls} font-mono`} />
+              {profit != null && (
+                <p className={`font-mono text-[11px] mt-1.5 ${profit >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                  Profit per item: MVR {profit.toFixed(2)}
+                  {sellingAt > 0 && ` (${((profit / sellingAt) * 100).toFixed(0)}%)`}
+                </p>
+              )}
+              <p className="font-body text-[11px] text-muted mt-1">Never shown to customers.</p>
+            </div>
           </div>
+        </Card>
+
+        {/* Stock & visibility */}
+        <Card order="order-5" title="Stock & visibility">
+          <div className="space-y-4">
+            <div>
+              <label className={labelCls} htmlFor="stock_qty">
+                Stock on hand <span className="font-normal">(optional)</span>
+              </label>
+              <input id="stock_qty" name="stock_qty" type="number" step="1" min="0" inputMode="numeric" defaultValue={product?.stock_qty ?? ""} placeholder="Not tracked" className={`${inputCls} font-mono`} />
+              <p className="font-body text-[11px] text-muted mt-1">
+                Goes down automatically when an invoice is marked paid. Shows &ldquo;sold out&rdquo; at 0.
+              </p>
+            </div>
+            <Toggle name="in_stock" defaultChecked={product?.in_stock ?? true} label="Available to buy" />
+            <Toggle name="featured" defaultChecked={product?.featured ?? false} label="Featured on homepage" />
+          </div>
+        </Card>
+
+        {error && (
+          <p className="order-6 font-body text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">{error}</p>
         )}
-      </div>
 
-      <div>
-        <label className="block font-body text-xs text-muted mb-1" htmlFor="stock_qty">
-          Stock on hand <span className="text-muted">(optional)</span>
-        </label>
-        <input
-          id="stock_qty"
-          name="stock_qty"
-          type="number"
-          step="1"
-          min="0"
-          defaultValue={product?.stock_qty ?? ""}
-          placeholder="Leave empty if you don't track a count"
-          className="w-40 rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
-        />
-        <p className="font-body text-[11px] text-muted mt-1">
-          If you track a count here, it goes down automatically when an
-          order for this item is marked paid, and the site shows it as sold
-          out at zero. Leave blank to just use the "In stock" switch below.
-        </p>
-      </div>
-
-      {categories.length > 0 && (
-        <div>
-          <label className="block font-body text-xs text-muted mb-1" htmlFor="category_id">
-            Category <span className="text-muted">(optional)</span>
-          </label>
-          <select
-            id="category_id"
-            name="category_id"
-            defaultValue={product?.category_id ?? ""}
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+        <div className="order-7 fixed lg:static inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 flex gap-3 px-4 py-3 lg:p-0 bg-ink/95 lg:bg-transparent backdrop-blur border-t border-line lg:border-0">
+          <button
+            type="submit"
+            disabled={pending || !!busyPhoto}
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-base lg:text-sm font-semibold px-5 py-3.5 lg:py-3 disabled:opacity-60"
           >
-            <option value="">No category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            {pending && <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />}
+            {pending ? "Saving…" : product ? "Save changes" : "Add product"}
+          </button>
+          <Link
+            href="/admin/products"
+            className="rounded-xl border border-line text-muted hover:text-paper font-body text-sm px-5 py-3 transition-colors"
+          >
+            Cancel
+          </Link>
         </div>
-      )}
-
-      <div className="flex items-center gap-6">
-        <label className="flex items-center gap-2 font-body text-sm text-paper">
-          <input
-            type="checkbox"
-            name="featured"
-            defaultChecked={product?.featured}
-            className="accent-copper"
-          />
-          Show as featured
-        </label>
-        <label className="flex items-center gap-2 font-body text-sm text-paper">
-          <input
-            type="checkbox"
-            name="in_stock"
-            defaultChecked={product?.in_stock ?? true}
-            className="accent-copper"
-          />
-          In stock
-        </label>
       </div>
-
-      {needsCard && (
-        <p className="font-body text-xs text-muted">
-          Generate the branded card above before {product ? "saving" : "adding"}
-          , so the photo posted matches the rest of the site.
-        </p>
-      )}
-
-      <SubmitButton
-        disabled={!!needsCard}
-        pendingText={product ? "Saving…" : "Adding…"}
-        className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        {product ? "Save changes" : "Add product"}
-      </SubmitButton>
     </form>
+  );
+}
+
+function Card({
+  title,
+  hint,
+  order = "",
+  children,
+}: {
+  title: string;
+  hint?: string;
+  order?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`${order} lg:order-none rounded-2xl border border-line bg-surface p-4 sm:p-5`}>
+      <div className="flex items-baseline justify-between mb-4">
+        <h2 className="font-display text-base text-paper">{title}</h2>
+        {hint && <span className="font-mono text-[10px] text-muted">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Toggle({ name, label, defaultChecked }: { name: string; label: string; defaultChecked: boolean }) {
+  return (
+    <label className="flex items-center justify-between gap-3 cursor-pointer">
+      <span className="font-body text-sm text-paper">{label}</span>
+      <span className="relative inline-flex">
+        <input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" />
+        <span className="w-10 h-6 rounded-full bg-line peer-checked:bg-copper transition-colors" />
+        <span className="absolute top-1 left-1 w-4 h-4 rounded-full bg-paper transition-transform peer-checked:translate-x-4" />
+      </span>
+    </label>
   );
 }

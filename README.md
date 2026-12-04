@@ -26,6 +26,32 @@ required.
   - **Analytics** — today/this month's sales, profit (using your cost
     prices), last 7 days chart, order counts
 
+## December 2026 upgrade — do this first
+
+If the site was already running before this update:
+
+1. **Supabase → SQL Editor → New query** — paste the whole of
+   `supabase/upgrade-2026-12.sql` and press **Run**. It adds sale prices,
+   offers/promotions and order notes. Safe to run more than once.
+2. **Supabase → Authentication → Sign In / Providers** — turn **off**
+   "Allow new users to sign up". Only the owner's account should exist;
+   any signed-in user can manage the shop.
+3. Deploy the new code (Railway redeploys when the branch is merged).
+
+### What's new
+
+- New shop design: search, category filters, sort, deals filter
+- Up to 5 photos per product; customers swipe left/right between them
+- Sale prices (with optional end date) and offers (% off everything or a
+  category, with dates and an optional top banner). Customers always get
+  the single best discount; prices are re-checked on the server at checkout
+- Phone-first admin: bottom menu, big buttons, quick price/stock editing
+  from the product list, delete or reorder individual photos
+- Orders page with statuses (pending, confirmed, invoiced, completed,
+  cancelled) and notes; search on invoices and quotations
+- Admin can be added to the phone home screen (open `/admin` in Safari →
+  Share → Add to Home Screen)
+
 ## 1. Create a Supabase project (free tier is enough)
 
 1. Go to https://supabase.com, sign up, and create a new project.

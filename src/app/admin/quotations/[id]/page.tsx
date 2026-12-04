@@ -15,11 +15,12 @@ export const revalidate = 0;
 export default async function QuotationViewPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
   const [{ data: quotation }, { data: settings }] = await Promise.all([
-    supabase.from("quotations").select("*").eq("id", params.id).single(),
+    supabase.from("quotations").select("*").eq("id", id).single(),
     supabase.from("settings").select("*").eq("id", 1).single(),
   ]);
 
@@ -32,7 +33,7 @@ export default async function QuotationViewPage({
     <div className="min-h-screen">
       <AdminNav active="/admin/quotations" />
 
-      <main className="mx-auto max-w-2xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-2xl px-5 sm:px-8 py-8">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <h1 className="font-display text-2xl">Quote-{q.quotation_no}</h1>
           <div className="flex items-center gap-3">
@@ -48,7 +49,7 @@ export default async function QuotationViewPage({
               <form action={convertQuotationToInvoice.bind(null, q.id)}>
                 <SubmitButton
                   pendingText="Converting…"
-                  className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-4 py-2"
+                  className="rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-4 py-2"
                 >
                   Convert to invoice
                 </SubmitButton>
@@ -62,7 +63,7 @@ export default async function QuotationViewPage({
           </div>
         </div>
 
-        <div className="border border-line rounded-lg bg-surface p-8 bracket-frame">
+        <div className="border border-line rounded-2xl bg-surface p-8 bracket-frame">
           <div className="flex items-start justify-between mb-8 gap-6 flex-wrap">
             <div>
               <div className="relative w-28 h-9 mb-2">

@@ -115,7 +115,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
           <input
             name="customer_name"
             required
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+            className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
           />
         </div>
         <div className="grid grid-cols-2 gap-4">
@@ -123,14 +123,14 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
             <label className="block font-body text-xs text-muted mb-1">Phone</label>
             <input
               name="customer_phone"
-              className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+              className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
             />
           </div>
           <div>
             <label className="block font-body text-xs text-muted mb-1">Address</label>
             <input
               name="customer_address"
-              className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+              className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
             />
           </div>
         </div>
@@ -140,7 +140,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
           </label>
           <input
             name="customer_tin"
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper focus:border-copper outline-none"
+            className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper focus:border-copper outline-none"
           />
         </div>
       </fieldset>
@@ -164,7 +164,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
               onFocus={() => setSearchOpen(true)}
               onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
               placeholder="Type a name or code…"
-              className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
+              className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
             />
             {searchOpen && matches.length > 0 && (
               <div className="absolute z-10 mt-1 w-full rounded-md border border-line bg-surface shadow-lg overflow-hidden">
@@ -200,7 +200,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
                 placeholder="Item"
                 value={line.name}
                 onChange={(e) => updateLine(i, { name: e.target.value, product_id: null })}
-                className="col-span-5 rounded-md bg-surface-raised border border-line px-2 py-1.5 font-body text-sm text-paper focus:border-copper outline-none"
+                className="col-span-5 rounded-xl bg-surface-raised border border-line px-2 py-1.5 font-body text-sm text-paper focus:border-copper outline-none"
               />
               <input
                 placeholder="Qty"
@@ -208,7 +208,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
                 min="1"
                 value={line.qty}
                 onChange={(e) => updateLine(i, { qty: e.target.value })}
-                className="col-span-2 rounded-md bg-surface-raised border border-line px-2 py-1.5 font-mono text-sm text-paper focus:border-copper outline-none"
+                className="col-span-2 rounded-xl bg-surface-raised border border-line px-2 py-1.5 font-mono text-sm text-paper focus:border-copper outline-none"
               />
               <input
                 placeholder="Price"
@@ -216,7 +216,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
                 step="0.01"
                 value={line.price}
                 onChange={(e) => updateLine(i, { price: e.target.value })}
-                className="col-span-2 rounded-md bg-surface-raised border border-line px-2 py-1.5 font-mono text-sm text-paper focus:border-copper outline-none"
+                className="col-span-2 rounded-xl bg-surface-raised border border-line px-2 py-1.5 font-mono text-sm text-paper focus:border-copper outline-none"
               />
               <input
                 placeholder="Cost"
@@ -224,7 +224,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
                 step="0.01"
                 value={line.cost_price}
                 onChange={(e) => updateLine(i, { cost_price: e.target.value })}
-                className="col-span-2 rounded-md bg-surface-raised border border-line px-2 py-1.5 font-mono text-sm text-paper focus:border-copper outline-none"
+                className="col-span-2 rounded-xl bg-surface-raised border border-line px-2 py-1.5 font-mono text-sm text-paper focus:border-copper outline-none"
               />
               <button
                 type="button"
@@ -255,7 +255,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
             name="discount_type"
             value={discountType}
             onChange={(e) => setDiscountType(e.target.value as typeof discountType)}
-            className="rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+            className="rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
           >
             <option value="none">No discount</option>
             <option value="percent">Percent off</option>
@@ -270,7 +270,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
               value={discountValue}
               onChange={(e) => setDiscountValue(e.target.value)}
               placeholder={discountType === "percent" ? "e.g. 10" : "e.g. 100"}
-              className="w-32 rounded-md bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
+              className="w-32 rounded-xl bg-surface-raised border border-line px-3 py-2 font-mono text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
             />
           )}
         </div>
@@ -285,7 +285,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
           <input
             name="delivery_terms"
             placeholder="e.g. 5 days from date of confirmation"
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
+            className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
           />
         </div>
         <div>
@@ -293,7 +293,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
           <input
             name="payment_terms"
             placeholder="e.g. 50% advance, balance before delivery"
-            className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
+            className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
           />
         </div>
       </fieldset>
@@ -321,7 +321,7 @@ export default function NewQuotationForm({ products }: { products: Product[] }) 
 
       <SubmitButton
         pendingText="Creating…"
-        className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5"
+        className="rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5"
       >
         Create quotation
       </SubmitButton>

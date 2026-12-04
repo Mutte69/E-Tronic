@@ -32,7 +32,7 @@ export default function AdminError({
         <div className="flex items-center justify-center gap-3 mt-4">
           <button
             onClick={reset}
-            className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5"
+            className="rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5"
           >
             Try again
           </button>
