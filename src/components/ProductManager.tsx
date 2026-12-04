@@ -109,7 +109,7 @@ export default function ProductManager({
       ) : (
         <div className="space-y-2">
           {list.map((p) => (
-            <Row key={p.id} product={p} promotions={promotions} category={catNames.get(p.category_id ?? "")} />
+            <Row key={p.id} product={p} promotions={promotions} categories={categories} category={catNames.get(p.category_id ?? "")} />
           ))}
         </div>
       )}
@@ -120,16 +120,19 @@ export default function ProductManager({
 function Row({
   product: p,
   promotions,
+  categories,
   category,
 }: {
   product: Product;
   promotions: Promotion[];
+  categories: Category[];
   category?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState(String(p.price));
   const [sale, setSale] = useState(p.sale_price != null ? String(p.sale_price) : "");
   const [stock, setStock] = useState(p.stock_qty != null ? String(p.stock_qty) : "");
+  const [cat, setCat] = useState(p.category_id ?? "");
   const [msg, setMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -144,6 +147,7 @@ function Row({
         price: price.trim() === "" ? null : parseFloat(price),
         sale_price: sale.trim() === "" ? null : parseFloat(sale),
         stock_qty: stock.trim() === "" ? null : parseFloat(stock),
+        category_id: cat || null,
       });
       if (res.ok) {
         setEditing(false);
@@ -217,6 +221,28 @@ function Row({
 
       {editing && (
         <div className="mt-3 pt-3 border-t border-line">
+          {categories.length > 0 && (
+            <label className="block mb-2">
+              <span className="block font-body text-xs text-muted mb-1">Category</span>
+              <select
+                value={cat}
+                onChange={(e) => setCat(e.target.value)}
+                className="w-full rounded-xl bg-surface-raised border border-line px-3 py-3 sm:py-2 font-body text-sm text-paper focus:border-copper outline-none"
+              >
+                <option value="">No category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {categories.length === 0 && (
+            <Link href="/admin/categories" className="inline-block mb-2 font-body text-xs text-copper-bright">
+              Add categories →
+            </Link>
+          )}
           <div className="grid grid-cols-3 gap-2">
             <label>
               <span className="block font-body text-xs text-muted mb-1">Price</span>

@@ -229,7 +229,12 @@ export async function updateProduct(id: string, formData: FormData) {
 /** Inline edits from the products list: price, sale price, stock. */
 export async function quickUpdateProduct(
   id: string,
-  values: { price: number | null; sale_price: number | null; stock_qty: number | null }
+  values: {
+    price: number | null;
+    sale_price: number | null;
+    stock_qty: number | null;
+    category_id?: string | null;
+  }
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
   await requireUser(supabase);
@@ -255,6 +260,11 @@ export async function quickUpdateProduct(
     updated_at: new Date().toISOString(),
   };
   if (sale == null) update.sale_ends_at = null;
+  if (values.category_id !== undefined) {
+    const cat = values.category_id;
+    if (cat != null && !/^[\w-]{1,64}$/.test(cat)) return { ok: false, error: "Unknown category." };
+    update.category_id = cat;
+  }
 
   const { error } = await supabase.from("products").update(update).eq("id", id);
   if (error) {
