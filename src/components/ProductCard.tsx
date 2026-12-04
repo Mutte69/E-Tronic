@@ -32,13 +32,8 @@ export default function ProductCard({
             onTap={() => setOpen(true)}
             priority={priority}
           />
-          <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5">
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-col items-start gap-1.5">
             <DiscountBadge pricing={product.pricing} />
-            {product.featured && (
-              <span className="font-body text-[11px] font-medium bg-ink/90 backdrop-blur text-paper px-2 py-0.5 rounded-md shadow-sm">
-                Featured
-              </span>
-            )}
           </div>
           {!inStock && (
             <div className="pointer-events-none absolute inset-0 bg-ink/65 flex items-center justify-center">
