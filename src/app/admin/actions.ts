@@ -12,7 +12,7 @@ function parsePrice(value: FormDataEntryValue | null): number {
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
@@ -24,162 +24,254 @@ export async function signIn(formData: FormData) {
 }
 
 export async function signOut() {
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/admin/login");
 }
 
-async function uploadImageIfPresent(
-  supabase: ReturnType<typeof createClient>,
-  formData: FormData
-): Promise<string | null> {
-  const file = formData.get("image") as File | null;
-  if (!file || file.size === 0) return null;
+const BUCKET = "product-images";
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
-  const ext = file.name.split(".").pop() || "jpg";
-  const path = `${crypto.randomUUID()}.${ext}`;
+type Supa = Awaited<ReturnType<typeof createClient>>;
 
-  const { error } = await supabase.storage
-    .from("product-images")
-    .upload(path, file, { contentType: file.type, upsert: false });
-
-  if (error) throw new Error(error.message);
-
+/** Every admin action checks the person is logged in before doing anything. */
+async function requireUser(supabase: Supa) {
   const {
-    data: { publicUrl },
-  } = supabase.storage.from("product-images").getPublicUrl(path);
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/admin/login");
+  return user;
+}
 
-  return publicUrl;
+function revalidateProducts() {
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/admin/products");
 }
 
 function storagePathFromUrl(url: string | null): string | null {
   if (!url) return null;
-  const marker = "/product-images/";
+  const marker = `/${BUCKET}/`;
   const i = url.indexOf(marker);
   return i === -1 ? null : url.slice(i + marker.length);
 }
 
-async function deleteStorageImage(
-  supabase: ReturnType<typeof createClient>,
-  imageUrl: string | null
-) {
-  const path = storagePathFromUrl(imageUrl);
-  if (!path) return;
-  await supabase.storage.from("product-images").remove([path]);
+async function deleteStorageImages(supabase: Supa, urls: (string | null)[]) {
+  const paths = urls.map(storagePathFromUrl).filter((p): p is string => !!p);
+  if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
 }
 
-async function uploadExtraImages(
-  supabase: ReturnType<typeof createClient>,
-  formData: FormData
-): Promise<string[]> {
-  const files = formData.getAll("extra_images") as File[];
-  const urls: string[] = [];
+async function uploadPhoto(supabase: Supa, file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("Only image files can be uploaded.");
+  if (file.size > MAX_PHOTO_BYTES) throw new Error("A photo is too large (max 10 MB).");
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new Error(error.message);
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
 
-  for (const file of files) {
-    if (!file || file.size === 0) continue;
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `${crypto.randomUUID()}.${ext}`;
+type PhotoPlanEntry = { kind: "existing"; url: string } | { kind: "new"; key: string };
 
-    const { error } = await supabase.storage
-      .from("product-images")
-      .upload(path, file, { contentType: file.type, upsert: false });
-    if (error) throw new Error(error.message);
-
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from("product-images").getPublicUrl(path);
-    urls.push(publicUrl);
+/**
+ * The product form sends a "photos" list in the order the admin arranged
+ * them (first = cover). Existing photos are kept by URL, new ones are
+ * uploaded. Any old photo missing from the list gets deleted from storage.
+ */
+async function resolvePhotos(
+  supabase: Supa,
+  formData: FormData,
+  existing: string[]
+): Promise<{ final: string[]; removed: string[] }> {
+  let plan: PhotoPlanEntry[] = [];
+  try {
+    plan = JSON.parse(String(formData.get("photos") ?? "[]"));
+  } catch {
+    plan = [];
   }
+  if (!Array.isArray(plan)) plan = [];
 
-  return urls;
+  const final: string[] = [];
+  for (const entry of plan.slice(0, MAX_PHOTOS)) {
+    if (entry?.kind === "existing" && existing.includes(entry.url) && !final.includes(entry.url)) {
+      final.push(entry.url);
+    } else if (entry?.kind === "new" && /^[a-z0-9_-]{1,40}$/i.test(entry.key)) {
+      const file = formData.get(`photo_${entry.key}`);
+      if (file instanceof File && file.size > 0) final.push(await uploadPhoto(supabase, file));
+    }
+  }
+  return { final, removed: existing.filter((u) => !final.includes(u)) };
+}
+
+function readText(formData: FormData, key: string, max = 2000) {
+  return String(formData.get(key) ?? "").trim().slice(0, max);
+}
+
+function readMoney(formData: FormData, key: string): number | null {
+  const raw = String(formData.get(key) ?? "").trim();
+  if (!raw) return null;
+  const n = parseFloat(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+
+function readInt(formData: FormData, key: string): number | null {
+  const raw = String(formData.get(key) ?? "").trim();
+  if (!raw) return null;
+  const n = Math.round(parseFloat(raw));
+  return Number.isFinite(n) ? Math.max(0, n) : null;
+}
+
+/** "2026-12-31" -> end of that day, Maldives time (UTC+5). */
+function endOfDayMaldives(date: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return new Date(`${date}T23:59:59+05:00`).toISOString();
+}
+
+function startOfDayMaldives(date: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  return new Date(`${date}T00:00:00+05:00`).toISOString();
+}
+
+function productFields(formData: FormData) {
+  const price = readMoney(formData, "price") ?? 0;
+  let salePrice = readMoney(formData, "sale_price");
+  if (salePrice != null && salePrice >= price) salePrice = null; // a "sale" must be cheaper
+  return {
+    base: {
+      name: readText(formData, "name", 200),
+      code: readText(formData, "code", 60) || null,
+      caption: readText(formData, "caption", 4000) || null,
+      price,
+      cost_price: readMoney(formData, "cost_price"),
+      stock_qty: readInt(formData, "stock_qty"),
+      category_id: readText(formData, "category_id", 60) || null,
+      featured: formData.get("featured") === "on",
+      in_stock: formData.get("in_stock") === "on",
+    },
+    sale: {
+      sale_price: salePrice,
+      sale_ends_at: salePrice != null ? endOfDayMaldives(readText(formData, "sale_ends_at", 20)) : null,
+    },
+  };
+}
+
+function isMissingSaleColumn(message?: string) {
+  return !!message && /sale_(price|ends_at)/.test(message);
 }
 
 export async function createProduct(formData: FormData) {
-  const supabase = createClient();
-  const imageUrl = await uploadImageIfPresent(supabase, formData);
-  const extraImages = await uploadExtraImages(supabase, formData);
+  const supabase = await createClient();
+  await requireUser(supabase);
 
-  const { error } = await supabase.from("products").insert({
-    name: String(formData.get("name") ?? "").trim(),
-    code: String(formData.get("code") ?? "").trim() || null,
-    caption: String(formData.get("caption") ?? "").trim() || null,
-    price: parsePrice(formData.get("price")),
-    cost_price: formData.get("cost_price")
-      ? parsePrice(formData.get("cost_price"))
-      : null,
-    stock_qty: formData.get("stock_qty")
-      ? Math.max(0, Math.round(parsePrice(formData.get("stock_qty"))))
-      : null,
-    category_id: String(formData.get("category_id") ?? "").trim() || null,
-    image_url: imageUrl,
-    images: extraImages,
-    featured: formData.get("featured") === "on",
-    in_stock: formData.get("in_stock") === "on",
-  });
+  const { base, sale } = productFields(formData);
+  if (!base.name) throw new Error("Please add the item name.");
+  const { final } = await resolvePhotos(supabase, formData, []);
+  const row = { ...base, image_url: final[0] ?? null, images: final.slice(1) };
 
-  if (error) throw new Error(error.message);
+  let { error } = await supabase.from("products").insert({ ...row, ...sale });
+  if (error && isMissingSaleColumn(error.message)) {
+    ({ error } = await supabase.from("products").insert(row));
+  }
+  if (error) {
+    await deleteStorageImages(supabase, final);
+    throw new Error(error.message);
+  }
 
-  revalidatePath("/");
-  revalidatePath("/admin");
-  redirect("/admin");
+  revalidateProducts();
+  redirect("/admin/products?saved=1");
 }
 
 export async function updateProduct(id: string, formData: FormData) {
-  const supabase = createClient();
-  const imageUrl = await uploadImageIfPresent(supabase, formData);
-  const newExtraImages = await uploadExtraImages(supabase, formData);
+  const supabase = await createClient();
+  await requireUser(supabase);
 
-  let keepImages: string[] = [];
-  try {
-    keepImages = JSON.parse(String(formData.get("keep_images") ?? "[]"));
-  } catch {
-    keepImages = [];
-  }
-
-  const update: Record<string, unknown> = {
-    name: String(formData.get("name") ?? "").trim(),
-    code: String(formData.get("code") ?? "").trim() || null,
-    caption: String(formData.get("caption") ?? "").trim() || null,
-    price: parsePrice(formData.get("price")),
-    cost_price: formData.get("cost_price")
-      ? parsePrice(formData.get("cost_price"))
-      : null,
-    stock_qty: formData.get("stock_qty")
-      ? Math.max(0, Math.round(parsePrice(formData.get("stock_qty"))))
-      : null,
-    category_id: String(formData.get("category_id") ?? "").trim() || null,
-    images: [...keepImages, ...newExtraImages],
-    featured: formData.get("featured") === "on",
-    in_stock: formData.get("in_stock") === "on",
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from("products")
     .select("image_url, images")
     .eq("id", id)
     .single();
+  if (readError || !existing) throw new Error("Product not found.");
 
-  if (imageUrl) {
-    update.image_url = imageUrl;
-    if (existing?.image_url) await deleteStorageImage(supabase, existing.image_url);
+  const existingUrls = [existing.image_url, ...(existing.images ?? [])].filter(
+    (u: string | null): u is string => !!u
+  );
+  const { base, sale } = productFields(formData);
+  if (!base.name) throw new Error("Please add the item name.");
+  const { final, removed } = await resolvePhotos(supabase, formData, existingUrls);
+
+  const row = {
+    ...base,
+    image_url: final[0] ?? null,
+    images: final.slice(1),
+    updated_at: new Date().toISOString(),
+  };
+
+  let { error } = await supabase.from("products").update({ ...row, ...sale }).eq("id", id);
+  if (error && isMissingSaleColumn(error.message)) {
+    ({ error } = await supabase.from("products").update(row).eq("id", id));
+  }
+  if (error) {
+    // don't leave freshly uploaded photos orphaned
+    await deleteStorageImages(supabase, final.filter((u) => !existingUrls.includes(u)));
+    throw new Error(error.message);
   }
 
-  const removedImages = (existing?.images ?? []).filter(
-    (url: string) => !keepImages.includes(url)
-  );
-  for (const url of removedImages) await deleteStorageImage(supabase, url);
+  // only now that the product is saved, delete the photos that were removed
+  await deleteStorageImages(supabase, removed);
+
+  revalidateProducts();
+  redirect("/admin/products?saved=1");
+}
+
+/** Inline edits from the products list: price, sale price, stock. */
+export async function quickUpdateProduct(
+  id: string,
+  values: { price: number | null; sale_price: number | null; stock_qty: number | null }
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  await requireUser(supabase);
+
+  const price = values.price;
+  if (price == null || !Number.isFinite(price) || price < 0) {
+    return { ok: false, error: "Enter a valid price." };
+  }
+  let sale = values.sale_price;
+  if (sale != null && (!Number.isFinite(sale) || sale < 0)) sale = null;
+  if (sale != null && sale >= price) {
+    return { ok: false, error: "Sale price must be lower than the normal price." };
+  }
+  const stock =
+    values.stock_qty == null || !Number.isFinite(values.stock_qty)
+      ? null
+      : Math.max(0, Math.round(values.stock_qty));
+
+  const update: Record<string, unknown> = {
+    price: Math.round(price * 100) / 100,
+    stock_qty: stock,
+    sale_price: sale == null ? null : Math.round(sale * 100) / 100,
+    updated_at: new Date().toISOString(),
+  };
+  if (sale == null) update.sale_ends_at = null;
 
   const { error } = await supabase.from("products").update(update).eq("id", id);
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/");
-  revalidatePath("/admin");
-  redirect("/admin");
+  if (error) {
+    return {
+      ok: false,
+      error: isMissingSaleColumn(error.message)
+        ? "Run the December 2026 database upgrade first (see README)."
+        : error.message,
+    };
+  }
+  revalidateProducts();
+  return { ok: true };
 }
 
 export async function deleteProduct(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const { data: existing } = await supabase
     .from("products")
     .select("image_url, images")
@@ -189,45 +281,120 @@ export async function deleteProduct(id: string) {
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
-  if (existing?.image_url) await deleteStorageImage(supabase, existing.image_url);
-  for (const url of existing?.images ?? []) await deleteStorageImage(supabase, url);
-
-  revalidatePath("/");
-  revalidatePath("/admin");
+  await deleteStorageImages(supabase, [existing?.image_url ?? null, ...(existing?.images ?? [])]);
+  revalidateProducts();
 }
 
 export async function toggleFeatured(id: string, next: boolean) {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from("products")
-    .update({ featured: next })
-    .eq("id", id);
+  const supabase = await createClient();
+  await requireUser(supabase);
+  const { error } = await supabase.from("products").update({ featured: next }).eq("id", id);
   if (error) throw new Error(error.message);
-
-  revalidatePath("/");
-  revalidatePath("/admin");
+  revalidateProducts();
 }
 
 export async function toggleInStock(id: string, next: boolean) {
-  const supabase = createClient();
-  const { error } = await supabase
-    .from("products")
-    .update({ in_stock: next })
-    .eq("id", id);
+  const supabase = await createClient();
+  await requireUser(supabase);
+  const { error } = await supabase.from("products").update({ in_stock: next }).eq("id", id);
   if (error) throw new Error(error.message);
+  revalidateProducts();
+}
+
+/* ---------------- Promotions ---------------- */
+
+export async function createPromotion(formData: FormData) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+
+  const title = readText(formData, "title", 80);
+  const percent = parseFloat(String(formData.get("percent_off") ?? ""));
+  if (!title || !Number.isFinite(percent) || percent <= 0 || percent >= 100) {
+    redirect("/admin/promotions?error=" + encodeURIComponent("Give the promotion a name and a % between 1 and 99."));
+  }
+
+  const { error } = await supabase.from("promotions").insert({
+    title,
+    description: readText(formData, "description", 160) || null,
+    percent_off: Math.round(percent * 100) / 100,
+    category_id: readText(formData, "category_id", 60) || null,
+    starts_at: startOfDayMaldives(readText(formData, "starts_at", 20)),
+    ends_at: endOfDayMaldives(readText(formData, "ends_at", 20)),
+    show_banner: formData.get("show_banner") === "on",
+    active: true,
+  });
+  if (error) redirect("/admin/promotions?error=" + encodeURIComponent(error.message));
 
   revalidatePath("/");
+  revalidatePath("/admin/promotions");
+  redirect("/admin/promotions?saved=1");
+}
+
+export async function togglePromotion(id: string, next: boolean) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+  const { error } = await supabase.from("promotions").update({ active: next }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+  revalidatePath("/admin/promotions");
+}
+
+export async function deletePromotion(id: string) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+  const { error } = await supabase.from("promotions").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+  revalidatePath("/admin/promotions");
+}
+
+/* ---------------- Orders ---------------- */
+
+const ORDER_STATUSES = ["pending", "confirmed", "invoiced", "completed", "cancelled"] as const;
+
+export async function setOrderStatus(id: string, status: string) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+  if (!(ORDER_STATUSES as readonly string[]).includes(status)) throw new Error("Unknown status");
+  let { error } = await supabase
+    .from("orders")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error && /updated_at/.test(error.message)) {
+    ({ error } = await supabase.from("orders").update({ status }).eq("id", id));
+  }
+  if (error) {
+    throw new Error(
+      /check constraint/i.test(error.message)
+        ? "Run the December 2026 database upgrade first to use this status."
+        : error.message
+    );
+  }
   revalidatePath("/admin");
+  revalidatePath("/admin/orders");
+}
+
+export async function saveOrderNote(id: string, note: string) {
+  const supabase = await createClient();
+  await requireUser(supabase);
+  const { error } = await supabase
+    .from("orders")
+    .update({ notes: note.trim().slice(0, 1000) || null })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/orders");
 }
 
 export async function markOrderInvoiced(orderId: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   await supabase.from("orders").update({ status: "invoiced" }).eq("id", orderId);
   revalidatePath("/admin/orders");
 }
 
 export async function deleteOrder(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const { error } = await supabase.from("orders").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
@@ -235,7 +402,8 @@ export async function deleteOrder(id: string) {
 }
 
 export async function createInvoiceFromOrder(orderId: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const { data: order, error: orderError } = await supabase
     .from("orders")
@@ -285,13 +453,15 @@ export async function createInvoiceFromOrder(orderId: string) {
 
   await supabase.from("orders").update({ status: "invoiced" }).eq("id", orderId);
 
+  revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath("/admin/invoices");
   redirect(`/admin/invoices/${invoice.id}`);
 }
 
 export async function createInvoice(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const itemsRaw = String(formData.get("items") ?? "[]");
   let items: { product_id: string | null; name: string; price: number; cost_price: number | null; qty: number }[] = [];
@@ -339,7 +509,8 @@ export async function createInvoice(formData: FormData) {
 }
 
 export async function toggleInvoicePaid(id: string, next: boolean) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const { data: invoice } = await supabase
     .from("invoices")
@@ -370,17 +541,18 @@ export async function toggleInvoicePaid(id: string, next: boolean) {
       const newQty = Math.max(0, product.stock_qty + delta);
       await supabase.from("products").update({ stock_qty: newQty }).eq("id", item.product_id);
     }
-    revalidatePath("/");
-    revalidatePath("/admin");
+    revalidateProducts();
   }
 
+  revalidatePath("/admin");
   revalidatePath("/admin/invoices");
   revalidatePath(`/admin/invoices/${id}`);
   revalidatePath("/admin/analytics");
 }
 
 export async function deleteInvoice(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const { error } = await supabase.from("invoices").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
@@ -407,7 +579,8 @@ function computeDiscount(
 }
 
 export async function createQuotation(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const itemsRaw = String(formData.get("items") ?? "[]");
   let items: { product_id: string | null; name: string; price: number; cost_price: number | null; qty: number }[] = [];
@@ -447,7 +620,8 @@ export async function createQuotation(formData: FormData) {
 }
 
 export async function deleteQuotation(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const { error } = await supabase.from("quotations").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
@@ -456,7 +630,8 @@ export async function deleteQuotation(id: string) {
 }
 
 export async function convertQuotationToInvoice(quotationId: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const { data: quotation, error: qError } = await supabase
     .from("quotations")
@@ -496,7 +671,8 @@ export async function convertQuotationToInvoice(quotationId: string) {
 }
 
 export async function createDeliveryNoteFromInvoice(invoiceId: string, formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const { data: invoice, error: invError } = await supabase
     .from("invoices")
@@ -532,7 +708,8 @@ export async function createDeliveryNoteFromInvoice(invoiceId: string, formData:
 }
 
 export async function deleteDeliveryNote(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const { error } = await supabase.from("delivery_notes").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
@@ -541,30 +718,31 @@ export async function deleteDeliveryNote(id: string) {
 }
 
 export async function createCategory(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
 
   const { error } = await supabase.from("categories").insert({ name });
   if (error) throw new Error(error.message);
 
-  revalidatePath("/");
-  revalidatePath("/admin");
+  revalidateProducts();
   revalidatePath("/admin/categories");
 }
 
 export async function deleteCategory(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
   const { error } = await supabase.from("categories").delete().eq("id", id);
   if (error) throw new Error(error.message);
 
-  revalidatePath("/");
-  revalidatePath("/admin");
+  revalidateProducts();
   revalidatePath("/admin/categories");
 }
 
 export async function updateSettings(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
+  await requireUser(supabase);
 
   const { error } = await supabase
     .from("settings")

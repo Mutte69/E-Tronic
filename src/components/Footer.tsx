@@ -7,7 +7,7 @@ export default function Footer({ settings }: { settings: Settings | null }) {
   const hasMib = settings?.mib_account_number;
 
   return (
-    <footer id="contact" className="border-t border-line mt-24">
+    <footer id="contact" className="border-t border-line mt-16 pb-24 sm:pb-0">
       <div className="mx-auto max-w-6xl px-5 sm:px-8 py-14 grid gap-10 sm:grid-cols-2">
         <div>
           <p className="font-display text-sm tracking-[0.2em] text-copper-bright uppercase mb-3">
@@ -39,7 +39,7 @@ export default function Footer({ settings }: { settings: Settings | null }) {
             </p>
             <div className="space-y-4">
               {hasBml && (
-                <div className="border border-line rounded-md px-4 py-3 bg-surface">
+                <div className="border border-line rounded-2xl px-4 py-3 bg-surface">
                   <p className="font-body text-xs text-muted uppercase tracking-wide mb-1">
                     BML
                   </p>
@@ -50,7 +50,7 @@ export default function Footer({ settings }: { settings: Settings | null }) {
                 </div>
               )}
               {hasMib && (
-                <div className="border border-line rounded-md px-4 py-3 bg-surface">
+                <div className="border border-line rounded-2xl px-4 py-3 bg-surface">
                   <p className="font-body text-xs text-muted uppercase tracking-wide mb-1">
                     MIB
                   </p>

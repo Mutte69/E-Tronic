@@ -7,7 +7,7 @@ export default function AdminLoading() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-8">
         <div className="flex items-center gap-3 mb-8">
           <span className="w-4 h-4 rounded-full border-2 border-copper border-t-transparent animate-spin" />
           <span className="font-mono text-xs uppercase tracking-widest text-muted">

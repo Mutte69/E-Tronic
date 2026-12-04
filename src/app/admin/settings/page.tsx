@@ -7,9 +7,10 @@ import type { Settings } from "@/lib/types";
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: { saved?: string };
+  searchParams: Promise<{ saved?: string }>;
 }) {
-  const supabase = createClient();
+  const sp = await searchParams;
+  const supabase = await createClient();
   const { data } = await supabase.from("settings").select("*").eq("id", 1).single();
   const settings = data as Settings | null;
 
@@ -17,10 +18,10 @@ export default async function SettingsPage({
     <div className="min-h-screen">
       <AdminNav active="/admin/settings" />
 
-      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-8">
         <h1 className="font-display text-2xl mb-6">Settings</h1>
 
-        {searchParams?.saved && (
+        {sp?.saved && (
           <p className="mb-6 font-body text-sm text-copper-bright bg-copper/10 border border-copper/30 rounded-md px-3 py-2 max-w-lg">
             Saved.
           </p>
@@ -60,7 +61,7 @@ export default async function SettingsPage({
                 name="address"
                 rows={2}
                 defaultValue={settings?.address ?? ""}
-                className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+                className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
               />
             </div>
           </fieldset>
@@ -174,7 +175,7 @@ export default async function SettingsPage({
 
           <SubmitButton
             pendingText="Saving…"
-            className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5"
+            className="rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-5 py-2.5"
           >
             Save settings
           </SubmitButton>
@@ -205,7 +206,7 @@ function TextAreaField({
         name={name}
         rows={rows}
         defaultValue={defaultValue ?? ""}
-        className="w-full rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
+        className="w-full rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper focus:border-copper outline-none"
       />
     </div>
   );
@@ -234,7 +235,7 @@ function Field({
         name={name}
         defaultValue={defaultValue ?? ""}
         placeholder={placeholder}
-        className={`w-full rounded-md bg-surface-raised border border-line px-3 py-2 text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none ${
+        className={`w-full rounded-xl bg-surface-raised border border-line px-3 py-2 text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none ${
           mono ? "font-mono" : "font-body"
         }`}
       />

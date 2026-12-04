@@ -5,6 +5,8 @@ export type Product = {
   caption: string | null;
   price: number;
   cost_price: number | null;
+  sale_price?: number | null;
+  sale_ends_at?: string | null;
   stock_qty: number | null;
   category_id: string | null;
   image_url: string | null;
@@ -52,7 +54,24 @@ export type CartLineItem = {
   name: string;
   price: number;
   qty: number;
+  /** regular price before any sale/promotion, when discounted */
+  original_price?: number | null;
 };
+
+export type Promotion = {
+  id: string;
+  title: string;
+  description: string | null;
+  percent_off: number;
+  category_id: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  active: boolean;
+  show_banner: boolean;
+  created_at: string;
+};
+
+export type OrderStatus = "pending" | "confirmed" | "invoiced" | "completed" | "cancelled";
 
 export type InvoiceLineItem = {
   product_id?: string | null;
@@ -69,8 +88,10 @@ export type Order = {
   customer_address: string;
   items: CartLineItem[];
   subtotal: number;
-  status: "pending" | "invoiced";
+  status: OrderStatus;
+  notes?: string | null;
   created_at: string;
+  updated_at?: string | null;
 };
 
 export type Invoice = {

@@ -8,7 +8,7 @@ import type { Category } from "@/lib/types";
 export const revalidate = 0;
 
 export default async function CategoriesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: categories }, { data: products }] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order").order("created_at"),
     supabase.from("products").select("id, category_id"),
@@ -25,7 +25,7 @@ export default async function CategoriesPage() {
   return (
     <div className="min-h-screen">
       <AdminNav active="/admin/categories" />
-      <main className="mx-auto max-w-3xl px-5 sm:px-8 py-10">
+      <main className="mx-auto max-w-3xl px-5 sm:px-8 py-8">
         <h1 className="font-display text-2xl mb-6">Categories</h1>
 
         <form action={createCategory} className="flex gap-3 mb-8 max-w-md">
@@ -33,11 +33,11 @@ export default async function CategoriesPage() {
             name="name"
             required
             placeholder="e.g. Meters, Tools, Accessories"
-            className="flex-1 rounded-md bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
+            className="flex-1 rounded-xl bg-surface-raised border border-line px-3 py-2 font-body text-sm text-paper placeholder:text-muted/50 focus:border-copper outline-none"
           />
           <SubmitButton
             pendingText="Adding…"
-            className="rounded-md bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-4 py-2 whitespace-nowrap"
+            className="rounded-xl bg-copper hover:bg-copper-bright transition-colors text-ink font-body text-sm font-medium px-4 py-2 whitespace-nowrap"
           >
             + Add
           </SubmitButton>
@@ -53,7 +53,7 @@ export default async function CategoriesPage() {
             {list.map((c) => (
               <div
                 key={c.id}
-                className="flex items-center justify-between border border-line rounded-lg bg-surface p-4"
+                className="flex items-center justify-between border border-line rounded-2xl bg-surface p-4"
               >
                 <div>
                   <p className="font-body text-sm text-paper">{c.name}</p>

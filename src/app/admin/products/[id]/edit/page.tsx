@@ -8,23 +8,25 @@ import type { Product, Category } from "@/lib/types";
 export default async function EditProductPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
-    supabase.from("products").select("*").eq("id", params.id).single(),
+    supabase.from("products").select("*").eq("id", id).single(),
     supabase.from("categories").select("*").order("sort_order").order("created_at"),
   ]);
 
   if (!product) notFound();
 
-  const updateWithId = updateProduct.bind(null, params.id);
+  const updateWithId = updateProduct.bind(null, id);
 
   return (
     <div className="min-h-screen">
-      <AdminNav active="/admin" />
-      <main className="mx-auto max-w-5xl px-5 sm:px-8 py-10">
-        <h1 className="font-display text-2xl mb-6">Edit product</h1>
+      <AdminNav active="/admin/products" />
+      <main className="mx-auto max-w-6xl px-5 sm:px-8 py-8">
+        <a href="/admin/products" className="font-body text-xs text-muted hover:text-paper">← Products</a>
+        <h1 className="font-display text-2xl mt-2 mb-6">Edit product</h1>
         <ProductForm
           product={product as Product}
           action={updateWithId}

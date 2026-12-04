@@ -13,10 +13,13 @@ export function buildOrderMessage({
   customerPhone: string;
   customerAddress: string;
 }): string {
-  const lines = items.map(
-    (item) =>
-      `${item.qty}x ${item.name} — MVR ${(item.price * item.qty).toFixed(2)}`
-  );
+  const lines = items.map((item) => {
+    const was =
+      item.original_price && item.original_price > item.price
+        ? ` (was MVR ${(item.original_price * item.qty).toFixed(2)})`
+        : "";
+    return `${item.qty}x ${item.name} — MVR ${(item.price * item.qty).toFixed(2)}${was}`;
+  });
 
   return [
     "New order from the E Tronic website:",
