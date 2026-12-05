@@ -21,7 +21,7 @@ export default function CopyableCode({ value }: { value: string }) {
       title="Copy account number"
     >
       {value}
-      <span className="text-[10px] uppercase tracking-wide text-muted group-hover:text-paper transition-colors">
+      <span className="text-[11px] font-body font-medium text-muted border border-line rounded-full px-2 py-0.5 group-hover:text-paper transition-colors">
         {copied ? "Copied" : "Copy"}
       </span>
     </button>

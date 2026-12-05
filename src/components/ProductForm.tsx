@@ -122,22 +122,17 @@ export default function ProductForm({
   async function brand(id: string) {
     const p = photos.find((x) => x.id === id);
     if (!p || p.kind !== "new") return;
-    if (!name.trim()) {
-      setError("Add the item name first, then make the branded card.");
-      return;
-    }
     setError(null);
     setBusyPhoto(id);
     try {
-      const shownPrice = hasSale && !saleInvalid ? salePrice : price || "0";
-      const blob = await generateProductCard({ file: p.file, name: name.trim(), price: shownPrice });
+      const blob = await generateProductCard({ file: p.file });
       const file = new File([blob], "product-card.jpg", { type: "image/jpeg" });
       URL.revokeObjectURL(p.preview);
       setPhotos((prev) =>
         prev.map((x) => (x.id === id ? { ...x, file, preview: URL.createObjectURL(file), branded: true } : x))
       );
     } catch {
-      setError("Couldn't make the branded card — try a different photo.");
+      setError("Couldn't add the logo — try a different photo.");
     } finally {
       setBusyPhoto(null);
     }
@@ -297,7 +292,7 @@ export default function ProductForm({
             )}
           </div>
           <p className="font-body text-[11px] text-muted mt-3 leading-relaxed">
-            Up to {MAX_PHOTOS} photos · first is the cover · &ldquo;Brand it&rdquo; adds the logo, name and price.
+            Up to {MAX_PHOTOS} photos · first is the cover · &ldquo;Brand it&rdquo; adds the logo.
             {removedCount > 0 && (
               <span className="block text-copper-bright mt-1">
                 {removedCount} photo{removedCount > 1 ? "s" : ""} will be deleted when you save.

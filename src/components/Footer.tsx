@@ -1,92 +1,97 @@
 import Image from "next/image";
 import CopyableCode from "@/components/CopyableCode";
+import { WhatsAppIcon } from "@/components/ProductDetailOverlay";
 import type { Settings } from "@/lib/types";
 
 export default function Footer({ settings }: { settings: Settings | null }) {
-  const hasBml = settings?.bml_account_number;
-  const hasMib = settings?.mib_account_number;
+  const name = settings?.business_name ?? "E Tronic";
+  const wa = settings?.whatsapp?.replace(/[^0-9]/g, "");
+  const banks = [
+    { label: "BML", holder: settings?.bml_account_name, number: settings?.bml_account_number },
+    { label: "MIB", holder: settings?.mib_account_name, number: settings?.mib_account_number },
+  ].filter((b) => b.number);
 
   return (
-    <footer id="contact" className="bg-surface mt-16 pb-24 sm:pb-0">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 py-14 grid gap-10 sm:grid-cols-2">
+    <footer id="contact" className="mt-16 bg-surface border-t border-line pb-28 sm:pb-0 scroll-mt-4">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-12 pb-10 grid gap-10 md:grid-cols-[1.1fr_1fr]">
         <div>
-          <p className="font-body text-xs font-semibold text-muted mb-3">
-            Contact
-          </p>
-          <p className="font-body text-paper text-lg mb-1">
-            {settings?.business_name ?? "E Tronic"}
-          </p>
-          {settings?.address && (
-            <p className="font-body text-muted text-sm mb-1">{settings.address}</p>
-          )}
-          {settings?.phone && (
-            <p className="font-mono text-sm text-paper mb-1">{settings.phone}</p>
-          )}
-          {settings?.whatsapp && (
+          <div className="relative w-32 h-9 mb-5">
+            <Image src="/etronic-logo-black.png" alt={name} fill sizes="128px" className="object-contain object-left" />
+          </div>
+
+          <ul className="space-y-3 font-body text-sm">
+            {settings?.address && (
+              <li className="flex gap-3">
+                <Icon d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                <span className="text-paper">{settings.address}</span>
+              </li>
+            )}
+            {settings?.phone && (
+              <li className="flex gap-3">
+                <Icon d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+                <a href={`tel:${settings.phone.replace(/\s/g, "")}`} className="text-paper hover:text-copper-bright transition-colors">
+                  {settings.phone}
+                </a>
+              </li>
+            )}
+          </ul>
+
+          {wa && (
             <a
-              href={`https://wa.me/${settings.whatsapp.replace(/[^0-9]/g, "")}`}
-              className="inline-block font-mono text-sm text-copper-bright hover:text-copper transition-colors"
+              href={`https://wa.me/${wa}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-paper text-ink font-body text-sm font-semibold px-5 py-3 hover:bg-copper transition-colors"
             >
-              WhatsApp: {settings.whatsapp}
+              <WhatsAppIcon /> Chat on WhatsApp
             </a>
           )}
         </div>
 
-        {(hasBml || hasMib) && (
+        {banks.length > 0 && (
           <div>
-            <p className="font-body text-xs font-semibold text-muted mb-3">
-              Bank transfer
-            </p>
-            <div className="space-y-4">
-              {hasBml && (
-                <div className="border border-line rounded-2xl px-4 py-3 bg-ink">
-                  <p className="font-body text-xs font-semibold text-muted mb-1">
-                    BML
-                  </p>
-                  <p className="font-body text-sm text-paper">
-                    {settings?.bml_account_name}
-                  </p>
-                  <CopyableCode value={settings!.bml_account_number!} />
+            <p className="font-body text-sm font-semibold text-paper mb-3">Pay by bank transfer</p>
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+              {banks.map((b) => (
+                <div key={b.label} className="rounded-2xl bg-ink border border-line px-4 py-3.5">
+                  <p className="font-body text-xs font-semibold text-muted mb-1">{b.label}</p>
+                  {b.holder && <p className="font-body text-sm text-paper truncate">{b.holder}</p>}
+                  <CopyableCode value={b.number!} />
                 </div>
-              )}
-              {hasMib && (
-                <div className="border border-line rounded-2xl px-4 py-3 bg-ink">
-                  <p className="font-body text-xs font-semibold text-muted mb-1">
-                    MIB
-                  </p>
-                  <p className="font-body text-sm text-paper">
-                    {settings?.mib_account_name}
-                  </p>
-                  <CopyableCode value={settings!.mib_account_number!} />
-                </div>
-              )}
+              ))}
             </div>
           </div>
         )}
       </div>
-      <div className="border-t border-line py-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 font-mono text-xs text-muted">
-        <span>
-          &copy; {new Date().getFullYear()} {settings?.business_name ?? "E Tronic"}
-        </span>
-        <span className="hidden sm:inline text-line">·</span>
-        <a
-          href="https://www.samugacreative.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 hover:text-paper transition-colors"
-        >
-          <span>Powered by</span>
-          <span className="relative w-4 h-4 inline-block shrink-0">
-            <Image
-              src="/samuga-creative-logo.png"
-              alt=""
-              fill
-              className="object-contain"
-            />
+
+      <div className="border-t border-line">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs text-muted">
+          <span>
+            &copy; {new Date().getFullYear()} {name}
           </span>
-          <span className="font-body text-paper/80">Samuga Creative</span>
-        </a>
+          <a
+            href="https://www.samugacreative.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-line bg-ink pl-1.5 pr-3.5 py-1.5 hover:border-paper/30 transition-colors"
+          >
+            <span className="relative w-6 h-6 shrink-0">
+              <Image src="/samuga-creative-logo.png" alt="" fill sizes="24px" className="object-contain" />
+            </span>
+            <span>
+              Made by <span className="font-semibold text-paper">Samuga Creative</span>
+            </span>
+          </a>
+        </div>
       </div>
     </footer>
+  );
+}
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4 mt-0.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
   );
 }
