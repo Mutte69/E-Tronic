@@ -73,7 +73,8 @@ export default function Footer({ settings }: { settings: Settings | null }) {
             href="https://samugacreative.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-3 rounded-2xl border border-line bg-ink pl-2 pr-4 py-2 hover:border-paper/30 transition-colors"
+            className="inline-flex items-center gap-2.5 py-1 hover:opacity-80 transition-opacity"
+            aria-label="Powered by Samuga Creative Pvt Ltd — samugacreative.com"
           >
             <span className="relative w-9 h-9 shrink-0">
               <Image src="/samuga-creative-logo.png" alt="" fill sizes="36px" className="object-contain" />
@@ -81,7 +82,6 @@ export default function Footer({ settings }: { settings: Settings | null }) {
             <span className="flex flex-col leading-tight text-left">
               <span className="text-[11px] text-muted">Powered by</span>
               <span className="text-sm font-semibold text-paper">Samuga Creative Pvt Ltd</span>
-              <span className="text-[11px] text-copper-bright">samugacreative.com</span>
             </span>
           </a>
         </div>
