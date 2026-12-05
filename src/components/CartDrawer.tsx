@@ -80,6 +80,8 @@ export default function CartDrawer({ settings }: { settings: Settings | null }) 
 
   return (
     <>
+      {/* room under the footer for the floating cart bar, only when it shows */}
+      {count > 0 && <div className="sm:hidden h-24 bg-surface" aria-hidden="true" />}
       {count > 0 && !open && (
         <button
           onClick={() => setOpen(true)}
