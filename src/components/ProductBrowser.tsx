@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import ProductCard from "@/components/ProductCard";
+import { useShopSearch } from "@/lib/shop-search";
 import type { Category } from "@/lib/types";
 import type { ShopProduct } from "@/lib/pricing";
 import { isInStock } from "@/lib/stock";
@@ -21,7 +22,10 @@ export default function ProductBrowser({
   categories: Category[];
   whatsapp?: string | null;
 }) {
-  const [query, setQuery] = useState("");
+  const shared = useShopSearch();
+  const [localQuery, setLocalQuery] = useState("");
+  const query = shared ? shared.query : localQuery;
+  const setQuery = shared ? shared.setQuery : setLocalQuery;
   const [activeId, setActiveId] = useState<string>("all");
   const [sort, setSort] = useState<Sort>("featured");
   const [onlyDeals, setOnlyDeals] = useState(false);
@@ -78,47 +82,9 @@ export default function ProductBrowser({
 
   return (
     <div>
-      {/* Search + sort */}
-      <div className="sticky top-16 [[data-header=hidden]_&]:-translate-y-[calc(100%+4rem)] transition-transform duration-300 ease-out will-change-transform z-30 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-ink/70 backdrop-blur-2xl backdrop-saturate-[1.8]">
-        <div className="flex gap-2">
-          <label className="relative flex-1">
-            <span className="sr-only">Search products</span>
-            <svg viewBox="0 0 24 24" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-            </svg>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products, codes…"
-              className="w-full rounded-xl bg-surface border border-line pl-10 pr-9 py-3 font-body text-sm text-paper placeholder:text-muted/70 focus:border-copper outline-none [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full text-muted hover:text-paper flex items-center justify-center"
-                aria-label="Clear search"
-              >
-                ✕
-              </button>
-            )}
-          </label>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className="rounded-xl bg-surface border border-line px-3 font-body text-sm text-paper outline-none focus:border-copper w-[6.5rem] sm:w-auto"
-            aria-label="Sort products"
-          >
-            <option value="featured">Popular</option>
-            <option value="newest">Newest</option>
-            <option value="price-asc">Price ↑</option>
-            <option value="price-desc">Price ↓</option>
-          </select>
-        </div>
-
-        <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar">
+      {/* Filters + sort (search lives in the header) */}
+      <div className="flex items-center gap-2 mt-3">
+        <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
           <Chip active={activeId === "all"} onClick={() => setActiveId("all")}>
             All
           </Chip>
@@ -142,11 +108,29 @@ export default function ProductBrowser({
         <span>
           {filtered.length} {filtered.length === 1 ? "product" : "products"}
         </span>
-        {filtersOn && (
-          <button onClick={reset} className="text-copper-bright hover:text-copper">
-            Clear filters
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {filtersOn && (
+            <button onClick={reset} className="text-copper-bright hover:text-copper">
+              Clear
+            </button>
+          )}
+          <label className="relative">
+            <span className="sr-only">Sort products</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+              className="appearance-none rounded-full bg-ink border border-line pl-3 pr-7 py-1.5 font-body text-xs font-medium text-paper outline-none focus:border-paper/40"
+            >
+              <option value="featured">Popular</option>
+              <option value="newest">Newest</option>
+              <option value="price-asc">Lowest price</option>
+              <option value="price-desc">Highest price</option>
+            </select>
+            <svg viewBox="0 0 24 24" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </label>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
