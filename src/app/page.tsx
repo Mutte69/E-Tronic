@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import Header from "@/components/Header";
+import { ShopSearchProvider } from "@/lib/shop-search";
 import Footer from "@/components/Footer";
 import ProductBrowser from "@/components/ProductBrowser";
 import FeaturedRail from "@/components/FeaturedRail";
@@ -51,6 +52,7 @@ export default async function HomePage({
   };
 
   return (
+    <ShopSearchProvider>
     <div className="theme-light min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <PromoBanner promotions={promotions} categoryNames={categoryNames} />
@@ -66,7 +68,7 @@ export default async function HomePage({
       <FeaturedRail products={featured} whatsapp={s?.whatsapp} />
 
       {/* All products */}
-      <section id="products" className="mx-auto max-w-6xl px-4 sm:px-8 pt-5 sm:pt-8 pb-10 scroll-mt-16">
+      <section id="products" className="mx-auto max-w-6xl px-4 sm:px-8 pt-5 sm:pt-8 pb-10 scroll-mt-32">
         <h2 className="font-display text-xl sm:text-2xl">{deals.length > 0 ? "Products & deals" : "Products"}</h2>
         {shopProducts.length === 0 ? (
           <p className="font-body text-muted text-sm mt-4">No products listed yet. Check back soon.</p>
@@ -78,6 +80,7 @@ export default async function HomePage({
       <Footer settings={s} />
       <CartDrawer settings={s} />
     </div>
+    </ShopSearchProvider>
   );
 }
 
