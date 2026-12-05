@@ -89,17 +89,17 @@ export default async function AdminOverview() {
 
 
 
-        <div className="grid lg:grid-cols-[1.4fr_1fr] gap-6">
-          <section className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
+          <section className="space-y-6 min-w-0">
             <Panel title="Sales — last 14 days" link={{ href: "/admin/analytics", label: "Reports" }}>
               <div className="flex items-end gap-1.5 h-32">
                 {days.map((d) => (
-                  <div key={d.key} className="flex-1 flex flex-col items-center gap-1 h-full justify-end" title={`${d.key}: ${formatMVR(d.total)}`}>
+                  <div key={d.key} className="flex-1 min-w-0 flex flex-col items-center gap-1 h-full justify-end" title={`${d.key}: ${formatMVR(d.total)}`}>
                     <div
                       className={`w-full rounded-t ${d.key === today ? "bg-copper-bright" : "bg-copper/70"}`}
                       style={{ height: `${Math.max(2, (d.total / max) * 100)}%` }}
                     />
-                    <span className="font-mono text-[9px] text-muted">{d.label}</span>
+                    <span className="font-mono text-[8px] sm:text-[9px] text-muted whitespace-nowrap">{d.label}</span>
                   </div>
                 ))}
               </div>
@@ -131,7 +131,7 @@ export default async function AdminOverview() {
             </Panel>
           </section>
 
-          <section className="space-y-6">
+          <section className="space-y-6 min-w-0">
             <Panel title="Low stock" link={{ href: "/admin/products", label: "Products" }}>
               {lowStock.length === 0 ? (
                 <p className="font-body text-sm text-muted">Nothing running low. (Only items with a stock count are tracked.)</p>
@@ -139,12 +139,12 @@ export default async function AdminOverview() {
                 <ul className="space-y-2">
                   {lowStock.slice(0, 8).map((p) => (
                     <li key={p.id}>
-                      <Link href={`/admin/products/${p.id}/edit`} className="flex items-center gap-3 group">
+                      <Link href={`/admin/products/${p.id}/edit`} className="flex items-center gap-3 group min-w-0">
                         <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-surface-raised shrink-0">
                           {p.image_url && <Image src={p.image_url} alt="" fill sizes="36px" className="object-cover" />}
                         </span>
-                        <span className="flex-1 font-body text-sm text-paper truncate group-hover:text-copper-bright">{p.name}</span>
-                        <span className={`font-mono text-xs ${p.stock_qty! <= 0 ? "text-red-400" : "text-copper-bright"}`}>
+                        <span className="flex-1 min-w-0 font-body text-sm text-paper truncate group-hover:text-copper-bright">{p.name}</span>
+                        <span className={`shrink-0 font-mono text-xs ${p.stock_qty! <= 0 ? "text-red-400" : "text-copper-bright"}`}>
                           {p.stock_qty! <= 0 ? "Out" : `${p.stock_qty} left`}
                         </span>
                       </Link>
@@ -160,9 +160,9 @@ export default async function AdminOverview() {
               ) : (
                 <ul className="space-y-2">
                   {livePromos.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between font-body text-sm">
-                      <span className="text-paper truncate">{p.title}</span>
-                      <span className="font-mono text-copper-bright">−{Math.round(p.percent_off)}%</span>
+                    <li key={p.id} className="flex items-center justify-between gap-3 font-body text-sm">
+                      <span className="min-w-0 text-paper truncate">{p.title}</span>
+                      <span className="shrink-0 font-mono text-copper-bright">−{Math.round(p.percent_off)}%</span>
                     </li>
                   ))}
                 </ul>
@@ -226,11 +226,11 @@ function Tile({
 
 function Panel({ title, link, children }: { title: string; link?: { href: string; label: string }; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
-      <div className="flex items-center justify-between mb-4">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-display text-base">{title}</h2>
         {link && (
-          <Link href={link.href} className="font-body text-xs text-copper-bright hover:text-copper">
+          <Link href={link.href} className="shrink-0 font-body text-xs text-copper-bright hover:text-copper">
             {link.label} →
           </Link>
         )}
