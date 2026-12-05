@@ -25,7 +25,9 @@ export default function Header() {
         setHidden(false);
       } else if (dy > 0) {
         upBy = 0;
-        if (y > 140) setHidden(true);
+        // keep everything in view while someone is typing a search
+        const typing = (document.activeElement as HTMLElement | null)?.tagName === "INPUT";
+        if (y > 140 && !typing) setHidden(true);
       } else if (dy < 0) {
         upBy -= dy;
         if (upBy > 24) setHidden(false);

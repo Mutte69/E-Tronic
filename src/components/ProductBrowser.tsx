@@ -79,7 +79,7 @@ export default function ProductBrowser({
   return (
     <div>
       {/* Search + sort */}
-      <div className="sticky top-16 [[data-header=hidden]_&]:top-0 transition-[top] duration-300 ease-out z-30 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-ink/70 backdrop-blur-2xl backdrop-saturate-[1.8]">
+      <div className="sticky top-16 [[data-header=hidden]_&]:-translate-y-[calc(100%+4rem)] transition-transform duration-300 ease-out will-change-transform z-30 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 bg-ink/70 backdrop-blur-2xl backdrop-saturate-[1.8]">
         <div className="flex gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Search products</span>

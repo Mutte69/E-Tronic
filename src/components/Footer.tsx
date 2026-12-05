@@ -12,7 +12,7 @@ export default function Footer({ settings }: { settings: Settings | null }) {
   ].filter((b) => b.number);
 
   return (
-    <footer id="contact" className="mt-16 bg-surface border-t border-line pb-28 sm:pb-0 scroll-mt-4">
+    <footer id="contact" className="mt-16 bg-surface border-t border-line scroll-mt-4">
       <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-12 pb-10 grid gap-10 md:grid-cols-[1.1fr_1fr]">
         <div>
           <div className="relative w-32 h-9 mb-5">
@@ -70,16 +70,18 @@ export default function Footer({ settings }: { settings: Settings | null }) {
             &copy; {new Date().getFullYear()} {name}
           </span>
           <a
-            href="https://www.samugacreative.com"
+            href="https://samugacreative.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-ink pl-1.5 pr-3.5 py-1.5 hover:border-paper/30 transition-colors"
+            className="inline-flex items-center gap-3 rounded-2xl border border-line bg-ink pl-2 pr-4 py-2 hover:border-paper/30 transition-colors"
           >
-            <span className="relative w-6 h-6 shrink-0">
-              <Image src="/samuga-creative-logo.png" alt="" fill sizes="24px" className="object-contain" />
+            <span className="relative w-9 h-9 shrink-0">
+              <Image src="/samuga-creative-logo.png" alt="" fill sizes="36px" className="object-contain" />
             </span>
-            <span>
-              Made by <span className="font-semibold text-paper">Samuga Creative</span>
+            <span className="flex flex-col leading-tight text-left">
+              <span className="text-[11px] text-muted">Powered by</span>
+              <span className="text-sm font-semibold text-paper">Samuga Creative Pvt Ltd</span>
+              <span className="text-[11px] text-copper-bright">samugacreative.com</span>
             </span>
           </a>
         </div>
